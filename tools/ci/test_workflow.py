@@ -25,7 +25,7 @@ class PathFilters(unittest.TestCase):
             ('app/contracts/canonical-v1.json', {'native', 'host', 'desktop'}),
             ('app/scripts/adapter_history_repair_vectors_20261013.json', {'native', 'host', 'desktop'}),
             ('app/scripts/cloud-worker-fixture.mjs', {'native', 'host', 'desktop'}),
-            ('app/cloud-browser/server.mjs', {'native'}),
+            ('app/cloud-browser/server.mjs', {'native', 'cloud_browser'}),
             ('app/scripts/core_supervisor.py', {'native', 'host', 'desktop'}),
             ('app/native/internal/protocol/core-runtimes-v1.json', {'native', 'host', 'desktop'}),
             ('migration/disabled-workflows/core/ci.yml', {'core'}),
@@ -35,7 +35,7 @@ class PathFilters(unittest.TestCase):
                 self.assertEqual(self.selected([path]), expected)
 
     def test_full_and_empty(self):
-        all_jobs = {'native', 'host', 'desktop', 'core', 'docs'}
+        all_jobs = {'native', 'cloud_browser', 'host', 'desktop', 'core', 'docs'}
         self.assertEqual(self.selected([]), set())
         self.assertEqual(self.selected([], 'push'), all_jobs)
         self.assertEqual(self.selected([], 'workflow_dispatch'), all_jobs)

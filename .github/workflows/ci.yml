@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       native: ${{ steps.filter.outputs.native }}
+      cloud_browser: ${{ steps.filter.outputs.cloud_browser }}
       host: ${{ steps.filter.outputs.host }}
       desktop: ${{ steps.filter.outputs.desktop }}
       core: ${{ steps.filter.outputs.core }}
@@ -44,6 +45,7 @@ jobs:
               return p.startswith(('app/host/', 'app/contracts/', 'app/scripts/')) or p in ('rust-toolchain.toml', 'app/native/internal/protocol/core-runtimes-v1.json')
           filters = {
               'native': lambda p: p.startswith(('app/native/', 'app/contracts/', 'app/scripts/', 'app/cloud-browser/')),
+              'cloud_browser': lambda p: p.startswith('app/cloud-browser/'),
               'host': host_input,
               'desktop': lambda p: p.startswith('app/desktop/') or host_input(p),
               'core': lambda p: p.startswith(('core/', 'migration/disabled-workflows/core/')),
@@ -207,6 +209,24 @@ jobs:
       - if: always()
         run: tools/ci/linux-sandbox.sh restore
 
+  cloud-browser:
+    needs: changes
+    if: needs.changes.outputs.cloud_browser == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app/cloud-browser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci && npm test
+      - run: docker build --target vm-pack -t aurora-vm-pack:test .
+      - run: docker build --build-arg AURORA_BROWSER_IMAGE=volume-vm -t aurora-volume-vm:test .
+      - run: sh tests/volume-vm.sh
+
   docs:
     needs: changes
     if: needs.changes.outputs.docs == 'true'
@@ -216,7 +236,7 @@ jobs:
       - run: python tools/check_docs.py
 
   ci-ok:
-    needs: [changes, go-vet, go-build, go-test, rust-host, desktop, core-typecheck, core-lint, core-build, core-test, docs]
+    needs: [changes, go-vet, go-build, go-test, cloud-browser, rust-host, desktop, core-typecheck, core-lint, core-build, core-test, docs]
     if: always()
     runs-on: ubuntu-latest
     steps:

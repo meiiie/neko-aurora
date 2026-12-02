@@ -1,8 +1,8 @@
 # Triển khai trình duyệt cloud cho Aurora
 
-Worker này chạy Chromium trên máy riêng của Aurora. Docker dùng named volume `/data`; pilot Railway dùng đĩa của một Sandbox VM riêng. Máy của người dùng chỉ hiển thị ảnh và gửi lệnh qua Aurora.
+Worker chạy Chromium trên máy riêng của Aurora. Máy của chủ tài khoản hiển thị màn hình và gửi lệnh qua Aurora. Bản ngày 02/12/2026 bổ sung máy Linux có thể thay thế và ổ hồ sơ gắn vào volume của dịch vụ. [Cách triển khai và kiểm thử thay máy](vm/README.md).
 
-Bản Railway đã triển khai tại [Aurora cloud](https://neko-aurora-production.up.railway.app/app/). Kiểm thử giao thức Go–Node, Vault và Chromium đã chạy cả trong Docker lẫn VM Railway. Đăng nhập Zalo thật trên VM còn chờ owner xác nhận. Xem [phạm vi và hợp đồng](../docs/cloud-browser-20261025.md).
+Pilot tháng 10 đã chạy trên Railway. Ngày 02/12/2026, dịch vụ production đang offline và Sandbox VM cũ đã bị hủy. Bản dùng volume đang ở giai đoạn kiểm thử trước khi triển khai lại. [Kết quả pilot và hợp đồng giao thức](../docs/cloud-browser-20261025.md).
 
 ## Kiểm thử tạm bằng Docker
 

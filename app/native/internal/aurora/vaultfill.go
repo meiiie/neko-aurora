@@ -10,6 +10,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"strings"
@@ -31,20 +32,37 @@ type fillResult struct {
 }
 
 type cdp struct {
-	w    *os.File
-	mu   sync.Mutex
-	id   int
-	wait map[int]chan json.RawMessage
-	errs map[int]string
+	w      *os.File
+	mu     sync.Mutex
+	id     int
+	wait   map[int]chan cdpReply
+	closed bool
+}
+
+type cdpReply struct {
+	ID     int             `json:"id"`
+	Result json.RawMessage `json:"result"`
+	Error  *struct {
+		Message string `json:"message"`
+	} `json:"error"`
 }
 
 func (c *cdp) call(ctx context.Context, session, method string, params any) (json.RawMessage, error) {
 	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return nil, io.ErrUnexpectedEOF
+	}
 	c.id++
 	id := c.id
-	ch := make(chan json.RawMessage, 1)
+	ch := make(chan cdpReply, 1)
 	c.wait[id] = ch
 	c.mu.Unlock()
+	defer func() {
+		c.mu.Lock()
+		delete(c.wait, id)
+		c.mu.Unlock()
+	}()
 	msg := map[string]any{"id": id, "method": method, "params": params}
 	if session != "" {
 		msg["sessionId"] = session
@@ -54,45 +72,44 @@ func (c *cdp) call(ctx context.Context, session, method string, params any) (jso
 		return nil, err
 	}
 	select {
-	case r := <-ch:
-		c.mu.Lock()
-		e := c.errs[id]
-		c.mu.Unlock()
-		if e != "" {
-			return nil, errors.New(e)
+	case r, ok := <-ch:
+		if !ok {
+			return nil, io.ErrUnexpectedEOF
 		}
-		return r, nil
+		if r.Error != nil {
+			return nil, errors.New(r.Error.Message)
+		}
+		return r.Result, nil
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
 }
 
 func (c *cdp) read(r *os.File) {
+	defer func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		c.closed = true
+		for _, ch := range c.wait {
+			close(ch)
+		}
+	}()
 	br := bufio.NewReaderSize(r, 1<<20)
 	for {
 		b, err := br.ReadBytes(0)
 		if err != nil {
 			return
 		}
-		var m struct {
-			ID     int             `json:"id"`
-			Result json.RawMessage `json:"result"`
-			Error  *struct {
-				Message string `json:"message"`
-			} `json:"error"`
-		}
+		var m cdpReply
 		if json.Unmarshal(b[:len(b)-1], &m) != nil || m.ID == 0 {
 			continue
 		}
 		c.mu.Lock()
-		if m.Error != nil {
-			c.errs[m.ID] = m.Error.Message
-		}
 		ch := c.wait[m.ID]
 		delete(c.wait, m.ID)
 		c.mu.Unlock()
 		if ch != nil {
-			ch <- m.Result
+			ch <- m
 		}
 	}
 }
@@ -111,24 +128,23 @@ const p=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e),"value");p&&p.s
 let sub=false;if(form&&done.length){const b=form.querySelector('[type=submit],button:not([type])');if(form.requestSubmit){form.requestSubmit(b||undefined)}else if(b){b.click()}else{form.submit()}sub=true}
 return JSON.stringify({done,sub})})`
 
-func (s *Service) browserFill(ctx context.Context, raw, typ string, vals map[string]string) (fillResult, error) {
-	var out fillResult
-	if !fillURLOK(raw) {
-		return out, errors.New("chỉ điền vào trang web công khai (https)")
-	}
-	bin := browserBin()
-	if bin == "" {
-		return out, errors.New("máy chủ này không có trình duyệt để điền form")
-	}
+func startVaultBrowser(ctx context.Context, bin string) (*cdp, func(), error) {
 	dir, err := os.MkdirTemp("", "aurora-fill-")
 	if err != nil {
-		return out, err
+		return nil, nil, err
 	}
-	defer os.RemoveAll(dir)
-	inR, inW, _ := os.Pipe()   // we write, Chrome reads fd 3
-	outR, outW, _ := os.Pipe() // Chrome writes fd 4, we read
-	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	defer cancel()
+	inR, inW, err := os.Pipe()
+	if err != nil {
+		os.RemoveAll(dir)
+		return nil, nil, err
+	}
+	outR, outW, err := os.Pipe()
+	if err != nil {
+		inR.Close()
+		inW.Close()
+		os.RemoveAll(dir)
+		return nil, nil, err
+	}
 	args := []string{"--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-sync", "--mute-audio", "--password-store=basic", "--disable-dev-shm-usage", "--user-data-dir=" + dir, "--remote-debugging-pipe", "about:blank"}
 	if os.Getuid() == 0 || Env("BROWSER_NOSANDBOX") == "1" {
 		args = append([]string{"--no-sandbox"}, args...)
@@ -136,17 +152,60 @@ func (s *Service) browserFill(ctx context.Context, raw, typ string, vals map[str
 	if hosted() {
 		args = append([]string{"--host-resolver-rules=MAP localhost ~NOTFOUND, MAP *.local ~NOTFOUND, MAP *.internal ~NOTFOUND"}, args...)
 	}
-	cmd := exec.CommandContext(cctx, bin, args...)
+	cmd := exec.CommandContext(ctx, bin, args...)
 	cmd.Env = []string{"HOME=" + dir, "PATH=" + os.Getenv("PATH"), "LANG=C.UTF-8"}
 	cmd.ExtraFiles = []*os.File{inR, outW}
-	if err := cmd.Start(); err != nil {
-		return out, errors.New("trình duyệt không mở được")
-	}
+	err = cmd.Start()
 	inR.Close()
 	outW.Close()
-	defer func() { inW.Close(); outR.Close(); _ = cmd.Process.Kill(); _ = cmd.Wait() }()
-	c := &cdp{w: inW, wait: map[int]chan json.RawMessage{}, errs: map[int]string{}}
+	cleanup := func() {
+		inW.Close()
+		outR.Close()
+		if cmd.Process != nil {
+			_ = cmd.Process.Kill()
+			_ = cmd.Wait()
+		}
+		os.RemoveAll(dir)
+	}
+	if err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	c := &cdp{w: inW, wait: map[int]chan cdpReply{}}
 	go c.read(outR)
+	ready, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	if _, err := c.call(ready, "", "Browser.getVersion", nil); err != nil {
+		cleanup()
+		return nil, nil, err
+	}
+	return c, cleanup, nil
+}
+
+func (s *Service) browserFill(ctx context.Context, raw, typ string, vals map[string]string) (fillResult, error) {
+	var out fillResult
+	if !fillURLOK(raw) {
+		return out, errors.New("chỉ điền vào trang web công khai (https)")
+	}
+	cctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+	var c *cdp
+	// A fallback is safe only before navigation or disclosure of Vault values.
+	for _, bin := range browserCandidates() {
+		var cleanup func()
+		var err error
+		c, cleanup, err = startVaultBrowser(cctx, bin)
+		if err == nil {
+			defer cleanup()
+			break
+		}
+		if cctx.Err() != nil {
+			return out, cctx.Err()
+		}
+	}
+	if c == nil {
+		return out, errors.New("không khởi động được trình duyệt để điền form")
+	}
 	var tg struct {
 		TargetID string `json:"targetId"`
 	}

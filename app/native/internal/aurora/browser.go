@@ -15,6 +15,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -33,15 +34,31 @@ func isZaloURL(raw string) bool {
 }
 
 func browserBin() string {
-	if v := Env("BROWSER"); v != "" {
-		return v
-	}
-	for _, n := range []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "headless-shell"} {
-		if p, err := exec.LookPath(n); err == nil {
-			return p
-		}
+	for _, bin := range browserCandidates() {
+		return bin
 	}
 	return ""
+}
+
+func browserCandidates() []string {
+	if v := Env("BROWSER"); v != "" {
+		return []string{v}
+	}
+	var bins []string
+	seen := map[string]bool{}
+	for _, n := range []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "headless-shell"} {
+		if p, err := exec.LookPath(n); err == nil {
+			target, err := filepath.EvalSymlinks(p)
+			if err != nil {
+				target = p
+			}
+			if !seen[target] {
+				bins = append(bins, p)
+				seen[target] = true
+			}
+		}
+	}
+	return bins
 }
 
 func (s *Service) browserOpen(ctx context.Context, raw string) (tools.Result, error) {
