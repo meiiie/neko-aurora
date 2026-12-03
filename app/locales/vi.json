@@ -1,5 +1,13 @@
 {
   "ui": {
+    "workspace.search.placeholder": "Tìm bot, nhóm, tin nhắn…",
+    "workspace.search.label": "Tìm bot, nhóm và tin nhắn",
+    "chat.find.previous": "Tin khớp trước",
+    "chat.find.next": "Tin khớp tiếp theo",
+    "chat.find.close": "Đóng tìm kiếm",
+    "chat.find.position": "Tin nhắn {{current, number}} / {{count, number}}",
+    "chat.find.empty": "Không tìm thấy trong các tin nhắn đã tải.",
+    "chat.find.missing": "Tin đã chọn nằm ngoài phần hội thoại đang hiển thị.",
     "settings.locale.title": "Ngôn ngữ và định dạng",
     "settings.locale.language": "Ngôn ngữ giao diện",
     "settings.locale.auto": "Theo thiết bị",

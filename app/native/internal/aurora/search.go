@@ -18,11 +18,12 @@ import (
 )
 
 type searchHit struct {
-	AgentID string `json:"agentId"`
-	Name    string `json:"name"`
-	Role    string `json:"role"` // user | agent
-	Snippet string `json:"snippet"`
-	At      string `json:"at"`
+	AgentID   string `json:"agentId"`
+	MessageID string `json:"messageId"`
+	Name      string `json:"name"`
+	Role      string `json:"role"` // user | agent
+	Snippet   string `json:"snippet"`
+	At        string `json:"at"`
 }
 
 func foldText(s string) string {
@@ -63,14 +64,18 @@ func (v *view) search(q string, limit int) []searchHit {
 	}
 	hits := []searchHit{}
 	seen := map[string]bool{} // a group message is one work item per member
-	add := func(thread, name string, w ledger.Work, bot bool) {
+	add := func(thread, name string, w ledger.Work, group bool) {
 		if strings.HasPrefix(w.ClientNonce, "computer-") {
 			return // hidden continuation turns
 		}
-		if base := thread + "|" + groupBase(w.ClientNonce); !bot || !seen[base] {
+		if base := thread + "|" + groupBase(w.ClientNonce); !group || !seen[base] {
 			seen[base] = true
 			if s, ok := snippet(stripRef(w.Text), fq); ok {
-				hits = append(hits, searchHit{thread, name, "user", s, w.CreatedAt})
+				id := w.RequestID + ":u"
+				if group {
+					id = groupBase(w.ClientNonce) + ":u"
+				}
+				hits = append(hits, searchHit{AgentID: thread, MessageID: id, Name: name, Role: "user", Snippet: s, At: w.CreatedAt})
 			}
 		}
 		if s, ok := snippet(visibleText(w.Reply), fq); ok {
@@ -78,7 +83,7 @@ func (v *view) search(q string, limit int) []searchHit {
 			if b, ok := v.bot(w.BotID); ok && isGroupID(thread) {
 				who = name + " · " + displayName(b)
 			}
-			hits = append(hits, searchHit{thread, who, "agent", s, w.CreatedAt})
+			hits = append(hits, searchHit{AgentID: thread, MessageID: w.RequestID, Name: who, Role: "agent", Snippet: s, At: w.CreatedAt})
 		}
 	}
 	for _, b := range v.snap.Bots {

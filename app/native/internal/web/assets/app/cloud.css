@@ -1,4 +1,5 @@
 .cloud-entry{background:var(--sunk)}
+.cloud-body { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .cloud-dialog{position:fixed;inset:0;width:min(1220px,calc(100vw - 40px));height:min(900px,calc(100dvh - 40px));max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;border:1px solid var(--line-2);border-radius:28px;background:var(--bg);color:var(--ink);box-shadow:0 24px 90px rgba(0,0,0,.2);font-family:var(--na-font-family-sans)}
 .cloud-dialog[open]{display:flex;flex-direction:column}
 .cloud-dialog::backdrop{background:var(--scrim);backdrop-filter:blur(6px)}
@@ -48,3 +49,8 @@
 .cloud-dialog :is(button,input,select,summary):focus-visible,.cloud-entry:focus-visible{outline:2px solid var(--na-focus);outline-offset:3px}
 @media(max-width:760px){.cloud-dialog{width:100vw;height:100dvh;border:0;border-radius:0}.cloud-top{padding:calc(var(--st) + 15px) calc(var(--sr) + 16px) 14px calc(var(--sl) + 16px)}.cloud-top h1{font-size:20px;letter-spacing:var(--t20)}.cloud-top p{font-size:11px}.cloud-toolbar{padding:10px 16px;gap:7px}#cloudBot{max-width:none}.cloud-toolbar>.cloud-badge{width:100%;margin:0}.cloud-notice:not(:empty),.cloud-uncertain{padding:10px 16px}.cloud-layout{display:block;overflow:auto;overscroll-behavior:contain}.cloud-display{padding:16px;overflow:visible}.cloud-screen{min-height:210px;flex:none}.cloud-screen-head{flex-wrap:wrap}.cloud-controls{overflow:visible;border-left:0;border-top:1px solid var(--line)}.cloud-section{padding:16px}.cloud-privacy{padding:10px 16px calc(var(--sb) + 10px);font-size:10px}.cloud-entry{width:40px;height:40px;flex:none}.cloud-zoom-top{padding:calc(var(--st) + 14px) 14px 12px;gap:8px}.cloud-zoom-top p{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.cloud-dialog *{scroll-behavior:auto}}
+@media (max-width: 760px), (max-height: 480px) {
+  .cloud-body { display: block; overflow: auto; overscroll-behavior: contain; }
+  .cloud-layout { overflow: visible; align-items: start; }
+  .cloud-display, .cloud-controls { overflow: visible; }
+}

@@ -27,6 +27,16 @@ func getJSON(t *testing.T, url string, v any) {
 	}
 }
 
+func assertSearchTarget(t *testing.T, hit searchHit, messages []*Message) {
+	t.Helper()
+	for _, message := range messages {
+		if message.ID == hit.MessageID && message.AgentID == hit.AgentID && message.Role == hit.Role {
+			return
+		}
+	}
+	t.Fatalf("search result %q has no matching %s message in %q", hit.MessageID, hit.Role, hit.AgentID)
+}
+
 func TestSearchMemoryUsageRoutes(t *testing.T) {
 	svc, u, bot := liveSvc(t, "Mình đã tóm tắt bài báo về Đà Nẵng.")
 	post(t, u+"/app/api/agents/"+bot+"/messages", `{"text":"Tóm tắt giúp mình bài báo này","clientNonce":"s1"}`)
@@ -39,6 +49,10 @@ func TestSearchMemoryUsageRoutes(t *testing.T) {
 	getJSON(t, u+"/app/api/search?q=tom%20tat", &sr)
 	if len(sr.Hits) != 2 {
 		t.Fatalf("%+v", sr.Hits)
+	}
+	messages := svc.view().messages(bot, 200)
+	for _, hit := range sr.Hits {
+		assertSearchTarget(t, hit, messages)
 	}
 	// memory panel: add own + team, edit, delete, journal
 	if r := post(t, u+"/app/api/agents/"+bot+"/memory", `{"text":"Darren thích bảng"}`); r.StatusCode != 200 {
@@ -98,6 +112,18 @@ func TestGroupRoutingAndHandoff(t *testing.T) {
 	time.Sleep(100 * time.Millisecond)
 	waitGroup(svc, g.ID)
 	msgs := svc.decorate(svc.view().groupMessages(g.ID, 0))
+	for _, query := range []string{"Ai phân tích doanh thu", "phân tích xong"} {
+		found := false
+		for _, hit := range svc.view().search(query, 40) {
+			if hit.AgentID == g.ID {
+				assertSearchTarget(t, hit, msgs)
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("no group search result for %q", query)
+		}
+	}
 	var users, peers, fromMain, fromOther int
 	for _, m := range msgs {
 		switch {

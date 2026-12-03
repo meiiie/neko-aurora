@@ -1,5 +1,13 @@
 {
   "ui": {
+    "workspace.search.placeholder": "Search bots, groups, messages…",
+    "workspace.search.label": "Search bots, groups and messages",
+    "chat.find.previous": "Previous matching message",
+    "chat.find.next": "Next matching message",
+    "chat.find.close": "Close search",
+    "chat.find.position": "Message {{current, number}} of {{count, number}}",
+    "chat.find.empty": "No matches in the loaded messages.",
+    "chat.find.missing": "The selected message is outside the conversation currently displayed.",
     "settings.locale.title": "Language and formats",
     "settings.locale.language": "Interface language",
     "settings.locale.auto": "Match device",

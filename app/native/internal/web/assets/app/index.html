@@ -69,7 +69,7 @@
       <div class="spacer"></div>
       <button class="network-entry" id="networkBtn" type="button" aria-label="Giao tiếp agent" aria-haspopup="dialog" aria-expanded="false" aria-controls="networkDialog"><span id="networkIcon" aria-hidden="true"></span><span>Giao tiếp agent</span><span class="network-count hidden" id="networkUnread"></span></button>
       <button class="icon-btn cloud-entry" id="cloudBtn" type="button" aria-label="Máy tính cloud của bot" title="Máy tính cloud" aria-haspopup="dialog" aria-expanded="false" aria-controls="cloudDialog"><span id="cloudIcon" aria-hidden="true">☁</span></button>
-      <button class="round" id="workspaceSearchButton" type="button" aria-label="Tìm nhanh" aria-haspopup="dialog" aria-controls="workspacePalette"></button>
+      <button class="round" id="workspaceSearchButton" type="button" aria-label="Tìm nhanh" title="Tìm nhanh · Ctrl/Cmd+K" aria-haspopup="dialog" aria-controls="workspacePalette"></button>
       <button class="round" id="newBtn" aria-label="Tạo mới" aria-haspopup="menu"></button>
     </header>
     <div class="workspace-list-heading"><h1>Bot &amp; nhóm</h1><output id="workspaceCount">0</output><button type="button" data-workspace-go="routines">Lịch chạy</button><button type="button" id="workspaceNewBot" aria-label="Tạo bot mới">+</button><button type="button" id="workspaceFilterToggle" aria-label="Lọc hội thoại" popovertarget="workspaceFilters"><span id="workspaceFilterLabel">Tất cả</span><span aria-hidden="true">⌄</span></button></div>
@@ -87,7 +87,7 @@
     <button class="unread-pill hidden" id="unreadPill"></button>
     <div class="dock">
       <button class="round glass" id="appsBtn" aria-label="Kết nối ứng dụng"></button>
-      <label class="searchbar glass"><span id="searchIc"></span><input id="search" type="search" placeholder="Tìm bot, nhóm…" autocomplete="off" aria-label="Tìm"></label>
+      <label class="searchbar glass"><span id="searchIc"></span><input id="search" type="search" placeholder="Tìm bot, nhóm, tin nhắn…" autocomplete="off" aria-label="Tìm bot, nhóm và tin nhắn"></label>
     </div>
   </section>
   <section class="workspace-empty" id="workspaceEmpty" aria-labelledby="workspaceEmptyTitle" hidden>
@@ -107,6 +107,15 @@
       <div class="workspace-thread-tools" id="workspaceThreadTools" aria-label="Công cụ của bot" hidden></div>
       <button class="fab" id="threadMore" aria-label="Thêm" aria-haspopup="menu"></button>
     </header>
+    <search id="findBar" class="findbar hidden" aria-label="Tìm trong chat">
+      <div class="find-tools">
+        <label class="find-field"><span class="mi" data-i="search" aria-hidden="true"></span><input id="findInput" type="search" placeholder="Tìm trong chat" aria-label="Tìm trong chat" autocomplete="off" enterkeyhint="next"></label>
+        <button type="button" id="findPrev" aria-label="Tin khớp trước" title="Tin khớp trước" disabled><span class="mi" data-i="chevron-down" aria-hidden="true"></span></button>
+        <button type="button" id="findNext" aria-label="Tin khớp tiếp theo" title="Tin khớp tiếp theo" disabled><span class="mi" data-i="chevron-down" aria-hidden="true"></span></button>
+        <button type="button" id="findClose" aria-label="Đóng tìm kiếm" title="Đóng tìm kiếm"><span class="mi" data-i="x" aria-hidden="true"></span></button>
+      </div>
+      <span id="findCount" role="status" aria-atomic="true"></span>
+    </search>
     <div class="scroll" id="messages"></div>
     <button class="jump hidden" id="jumpBtn" type="button" aria-label="Xuống tin mới nhất"></button>
     <section id="uploadQueue" class="upload-queue hidden" aria-label="Ảnh chờ tải lên"></section>
@@ -133,6 +142,7 @@
   <div class="menu glass hidden" id="threadMenu" role="menu">
     <button role="menuitem" id="tmProfile"><span class="mi" data-i="circle-user"></span>Xem hồ sơ</button>
     <button role="menuitem" id="tmFind"><span class="mi" data-i="search"></span>Tìm trong chat</button>
+    <button role="menuitem" id="tmCloud" aria-haspopup="dialog" aria-controls="cloudDialog"><span class="mi" data-i="monitor"></span>Máy tính cloud</button>
     <button role="menuitem" id="tmShare"><span class="mi" data-i="share"></span>Chia sẻ</button>
   </div>
   <div class="menu glass hidden" id="profMenu" role="menu">
@@ -146,7 +156,6 @@
     <button role="menuitem" id="pmRef"><span class="mi" data-i="message-circle"></span>Tham chiếu một chat</button>
     <button role="menuitem" id="pmImg"><span class="mi" data-i="folder"></span>Gửi ảnh</button>
   </div>
-  <div class="findbar glass hidden" id="findBar"><span class="mi" data-i="search"></span><input id="findInput" type="search" placeholder="Tìm trong chat" aria-label="Tìm trong chat"><span id="findCount"></span><button class="text-btn" id="findClose">Xong</button></div>
   <div class="menu glass hidden" id="newMenu" role="menu">
     <button role="menuitem" id="menuBot"><span class="mi" data-i="plus"></span>Bot mới</button>
     <button role="menuitem" id="menuPage"><span class="mi" data-i="file-text"></span>Trang tài liệu mới</button>
@@ -231,6 +240,7 @@
   </dialog>
   <dialog class="cloud-dialog" id="cloudDialog" aria-labelledby="cloudTitle" aria-describedby="cloudIntro">
     <header class="cloud-top"><div><h1 id="cloudTitle">Máy tính cloud</h1><p id="cloudIntro">Trình duyệt riêng của bot chạy trên cloud. Bạn xem và can thiệp tại đây.</p></div><button class="icon-btn" id="cloudDismiss" type="button" aria-label="Đóng cửa sổ máy tính cloud">×</button></header>
+    <div class="cloud-body">
     <div class="cloud-toolbar">
       <label for="cloudBot">Bot</label><select id="cloudBot"><option value="">Chọn bot</option></select>
       <button class="cloud-button" id="cloudRefresh" type="button">Quan sát mới</button>
@@ -257,6 +267,7 @@
       </aside>
     </div>
     <footer class="cloud-privacy">Phiên đăng nhập được giữ trong hồ sơ riêng của bot. Aurora không dùng hồ sơ trình duyệt cá nhân trên máy của bạn. “Đã chuyển thao tác” không xác nhận đăng nhập hay gửi tin thành công.</footer>
+    </div>
     <dialog class="cloud-zoom" id="cloudZoom" aria-labelledby="cloudZoomTitle" aria-describedby="cloudZoomHint">
       <header class="cloud-zoom-top"><div><h2 id="cloudZoomTitle">Màn hình mở rộng</h2><p id="cloudZoomHint">Chỉ xem · ảnh mới tiếp tục cập nhật. Chọn 100% để đọc QR ở kích thước gốc; thao tác vẫn ở cửa sổ điều khiển.</p></div><button class="cloud-button" id="cloudZoomNative" type="button" aria-pressed="false" aria-label="Hiện ảnh ở kích thước gốc 100%">100%</button><button class="icon-btn" id="cloudZoomClose" type="button" aria-label="Thu gọn màn hình mở rộng">×</button></header>
       <div class="cloud-zoom-stage" id="cloudZoomStage" tabindex="0" role="region" aria-label="Ảnh mở rộng; dùng phím mũi tên hoặc Page Down để cuộn ở 100%"><img id="cloudZoomFrame" alt="Màn hình riêng mở rộng, chỉ xem" draggable="false"></div>

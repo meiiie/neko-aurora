@@ -1,5 +1,13 @@
 {
   "ui": {
+    "workspace.search.placeholder": "搜索机器人、群组和消息…",
+    "workspace.search.label": "搜索机器人、群组和消息",
+    "chat.find.previous": "上一条匹配的消息",
+    "chat.find.next": "下一条匹配的消息",
+    "chat.find.close": "关闭搜索",
+    "chat.find.position": "第 {{current, number}} 条，共 {{count, number}} 条",
+    "chat.find.empty": "已加载的消息中没有匹配项。",
+    "chat.find.missing": "当前显示的对话中没有所选消息。",
     "settings.locale.title": "语言与格式",
     "settings.locale.language": "界面语言",
     "settings.locale.auto": "跟随设备",
