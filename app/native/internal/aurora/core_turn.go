@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -449,8 +448,8 @@ func (h *auroraTurnHost) verify(ctx context.Context, answer string) coreCompleti
 		paths[p] = true
 	}
 	for _, g := range dlLinkRe.FindAllStringSubmatch(answer, -1) {
-		p, err := url.QueryUnescape(g[4])
-		if err != nil || g[3] != h.w.BotID {
+		p, valid := h.s.downloadClaim(h.w.BotID, g)
+		if !valid {
 			issues = append(issues, "invalid_artifact_link")
 			continue
 		}
@@ -471,13 +470,12 @@ func (h *auroraTurnHost) verify(ctx context.Context, answer string) coreCompleti
 			issues = append(issues, "artifact_unavailable:"+p)
 			continue
 		}
-		data, readErr := io.ReadAll(io.LimitReader(f, 4<<20+1))
-		f.Close()
-		if readErr != nil || len(data) == 0 || len(data) > 4<<20 {
+		// OpenDownload already verifies and hashes the complete bounded snapshot.
+		if err := f.Close(); err != nil || f.Size == 0 {
 			issues = append(issues, "artifact_not_checked:"+p)
 			continue
 		}
-		evidence = append(evidence, "file:"+p+":sha256:"+coreDigest(data))
+		evidence = append(evidence, "file:"+p+":sha256:"+f.SHA256)
 	}
 	// Only verify actual effects and concrete artifact claims. Mentioning a
 	// computer (including "do not check the file") does not require an artifact.

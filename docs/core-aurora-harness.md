@@ -107,6 +107,12 @@ or browser interaction from file existence or exit status alone. HTTP preview
 and download tests exercise their actual handlers; browser interaction must be
 verified separately. The existing sandboxed HTML preview remains isolated from
 Aurora cookies, APIs and storage.
+
+The host now takes size and SHA-256 from the same bounded, change-checked
+download snapshot as the HTTP handler. Files above 4 MiB can therefore be
+verified up to the bot's existing home quota. A download link may include a
+`workspaceId` before or after its encoded path. Cross-workspace links stay
+incomplete, even if a file of the same name exists locally.
 The gate checks measured effects and concrete artifact links. It does not infer
 an artifact requirement from words such as “website” or “command” in the request;
 an identity question or a command returning a value may need no artifact.

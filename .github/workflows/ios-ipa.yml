@@ -1,0 +1,37 @@
+name: iPhone USB kit
+on:
+  push:
+    paths:
+      - '.github/workflows/ios-ipa.yml'
+      - 'app/ios/**'
+  workflow_dispatch:
+    inputs:
+      aurora_url:
+        description: 'Optional HTTPS Aurora workspace. Leave empty to choose on the phone.'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/ios/package-lock.json
+      - name: Check instance selection and offline retry configuration
+        run: node --test app/ios/scripts/host.test.mjs
+      - name: Build and verify unsigned iPhoneOS application
+        env:
+          AURORA_IOS_URL: ${{ inputs.aurora_url }}
+        run: bash app/ios/scripts/build-iphone.sh "$RUNNER_TEMP/aurora-iphone"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NekoAurora-iPhone-USB
+          path: ${{ runner.temp }}/aurora-iphone/
+          if-no-files-found: error
+          retention-days: 14

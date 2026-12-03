@@ -1,2 +1,19 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Neko Aurora</title>
-<p>Đang mở Neko Aurora…</p>
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light dark"><title>Neko Aurora</title>
+  <link rel="stylesheet" href="shell.css">
+</head>
+<body><main>
+  <img src="icon.png" width="80" height="80" alt="">
+  <h1>Neko Aurora</h1>
+  <p>Nhập địa chỉ máy chủ Aurora của bạn để mở cuộc trò chuyện với các bot.</p>
+  <form id="workspace">
+    <label for="host">Địa chỉ máy chủ</label>
+    <input id="host" name="host" type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="https://aurora.ten-mien-cua-ban.vn" required aria-describedby="message">
+    <p id="message" role="status" aria-live="polite"></p>
+    <button type="submit">Mở Aurora</button>
+  </form>
+</main><script type="module" src="workspace.js"></script></body>
+</html>

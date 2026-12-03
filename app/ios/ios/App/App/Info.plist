@@ -3,9 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>WKAppBoundDomains</key>
-	<array>
-		<string>aurora.example.invalid</string>
-	</array>
+	<array></array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

@@ -1,6 +1,7 @@
 package aurora
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http/httptest"
@@ -317,6 +318,47 @@ func TestCoreHostEvidenceChangesOnlyWithArtifact(t *testing.T) {
 	if d := h.verify(context.Background(), "Ready"); d.Revision == b.Revision {
 		t.Fatal("edited artifact reused stale evidence")
 	}
+}
+
+func TestCoreHostVerifiesScopedLargeDownload(t *testing.T) {
+	h, _ := coreHostFixture(t)
+	const name = "export & charts.bin"
+	if err := h.s.PC.WriteFile(h.w.BotID, name, "seed"); err != nil {
+		t.Fatal(err)
+	}
+	f, _, err := h.s.PC.OpenFile(h.w.BotID, name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := f.Name()
+	f.Close()
+	data := bytes.Repeat([]byte{0x41}, 4<<20+1)
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	h.state.Written = []string{name}
+	link := "/app/api/agents/" + h.w.BotID + "/computer/download?"
+	check := func(query, want string) {
+		t.Helper()
+		result := h.verify(context.Background(), "[Download]("+link+query+")")
+		if result.Status != want {
+			t.Fatalf("wanted %s, got %s (%s)", want, result.Status, result.Summary)
+		}
+		if want == "ready" && (len(result.Evidence) != 1 || result.Evidence[0] != "file:"+name+":sha256:"+coreDigest(data)) {
+			t.Fatal("evidence does not match the downloadable bytes")
+		}
+	}
+	query := "path=" + url.QueryEscape(name)
+	scope := "workspaceId=" + url.QueryEscape(h.s.workspaceID)
+	check(query, "ready")
+	check(query+"&"+scope, "ready")
+	check(scope+"&"+query, "ready")
+	check(query+"&workspaceId=another-workspace", "incomplete")
+	check(query+"&"+scope+"&"+scope, "incomplete")
+	if err := os.Truncate(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	check(query, "incomplete")
 }
 
 func TestCoreHostDoesNotInventArtifactRequirementsFromKeywords(t *testing.T) {

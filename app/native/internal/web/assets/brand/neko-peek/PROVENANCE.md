@@ -37,3 +37,15 @@ Darren chose the Wiii logo as the Neko Aurora logo/mascot (no redesign).
 - `app/icon.svg` is `logo/neko-peek-mark.svg` from the same revision, unchanged.
 - `app/aurora/wordmark.svg` pairs that mark (with the graphite head edge for light surfaces) with an outlined Be Vietnam Pro SemiBold (OFL) "Neko Aurora".
 These files carry the source artwork's AGPL-3.0 provenance (see above).
+
+## 2026-12-03 · Aurora blue and white
+
+The production mascot keeps the Wiii portrait, eyes, ears and folded tail. The
+tile uses Cool Blue (#D7EFFF), the face porcelain white and the tail deeper
+blues. The color reference is the [Pinterest 2026 palette](https://business.pinterest.com/pinterest-palette/).
+The shipped raster artwork is a deterministic recolor of the approved exports at
+`69931af7f578ba07e68f0c80620348914108e49f`. The original silhouettes, masks
+and per-platform crops supply the pixels for the new colorway. With that commit
+in local Git history and Pillow installed, run `python app/scripts/make_icon.py`.
+The web mark and both wordmarks retain their vector paths. Upstream sources and
+their notices remain in this directory.
