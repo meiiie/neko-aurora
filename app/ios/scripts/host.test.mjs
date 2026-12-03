@@ -32,10 +32,12 @@ test('pinning and returning to portable mode updates the native allowlist and re
   const pinned = JSON.parse(read('capacitor.config.json')).server.url;
   assert.equal(pinned, 'https://aurora.test:8443/app/');
   assert.match(read(plist), /<string>aurora\.test<\/string>/);
+  assert.match(read(plist), /<string>localhost<\/string>/);
   assert.ok(read('www/connection.js').includes(pinned));
   assert.notEqual(run('https://user:pass@aurora.test'), 0);
   assert.equal(JSON.parse(read('capacitor.config.json')).server.url, pinned);
   assert.equal(run('', '--portable'), 0);
   assert.equal(JSON.parse(read('capacitor.config.json')).server.url, undefined);
   assert.doesNotMatch(read(plist) + read('www/connection.js'), /aurora\.test/);
+  assert.match(read(plist), /<key>WKAppBoundDomains<\/key>\s*<array>\s*<string>localhost<\/string>\s*<\/array>/);
 });

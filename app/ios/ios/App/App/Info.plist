@@ -3,7 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>WKAppBoundDomains</key>
-	<array></array>
+	<array>
+		<string>localhost</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

@@ -31,12 +31,6 @@ jobs:
         env:
           AURORA_IOS_URL: ${{ inputs.aurora_url }}
         run: bash app/ios/scripts/build-iphone.sh "$RUNNER_TEMP/aurora-iphone"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NekoAurora-iPhone-USB
-          path: ${{ runner.temp }}/aurora-iphone/
-          if-no-files-found: error
-          retention-days: 14
       - name: Launch portable build in an iPhone simulator
         if: ${{ !inputs.aurora_url }}
         working-directory: app/ios
@@ -46,13 +40,25 @@ jobs:
           xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug \
             -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/simulator" build
           xcrun simctl install "$device" "$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun swiftc scripts/check-launch.swift -o "$RUNNER_TEMP/check-aurora-screen"
           xcrun simctl launch "$device" online.holilihu.nekoaurora
-          sleep 5
-          xcrun simctl io "$device" screenshot "$RUNNER_TEMP/aurora-simulator.png"
+          for attempt in {1..12}; do
+            sleep 5
+            xcrun simctl io "$device" screenshot "$RUNNER_TEMP/aurora-simulator.png"
+            if "$RUNNER_TEMP/check-aurora-screen" "$RUNNER_TEMP/aurora-simulator.png"; then exit 0; fi
+          done
+          echo "The workspace form did not render on the simulator." >&2
+          exit 1
       - uses: actions/upload-artifact@v4
-        if: ${{ !inputs.aurora_url }}
+        if: ${{ !inputs.aurora_url && !cancelled() }}
         with:
           name: Aurora-iPhone-simulator
           path: ${{ runner.temp }}/aurora-simulator.png
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NekoAurora-iPhone-USB
+          path: ${{ runner.temp }}/aurora-iphone/
           if-no-files-found: error
           retention-days: 14

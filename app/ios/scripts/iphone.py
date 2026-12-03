@@ -56,9 +56,12 @@ def check_ipa(path):
         config = json.loads(ipa.read(APP + "capacitor.config.json"))
         url = config.get("server", {}).get("url")
         domains = info.get("WKAppBoundDomains", [])
+        expected_domains = [config.get("server", {}).get("hostname", "localhost")]
+        if url and urlsplit(url).hostname not in expected_domains:
+            expected_domains.append(urlsplit(url).hostname)
         if (not config.get("ios", {}).get("limitsNavigationsToAppBoundDomains") or
                 config.get("appId") != BUNDLE or "CAPBrowserPlugin" not in config.get("packageClassList", []) or
-                domains != ([urlsplit(url).hostname] if url else [])):
+                domains != expected_domains):
             raise ValueError("Native workspace configuration is inconsistent")
         for resource in ("index.html", "offline.html", "connection.js", "workspace.js", "host.js", "shell.css", "icon.png"):
             if ipa.getinfo(APP + "public/" + resource).file_size == 0:
