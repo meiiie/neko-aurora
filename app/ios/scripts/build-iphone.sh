@@ -9,7 +9,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 npm ci --no-fund --no-audit
 npm run sync
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-    -destination 'generic/platform=iOS' -sdk iphoneos -arch arm64 \
+    -destination 'generic/platform=iOS' -sdk iphoneos \
     -derivedDataPath "$scratch/xcode" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
     CODE_SIGN_ENTITLEMENTS= build
 mkdir "$scratch/Payload"
