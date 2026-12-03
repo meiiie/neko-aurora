@@ -12,15 +12,15 @@ from fontTools.pens.svgPathPen import SVGPathPen
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent
-BRAND = ROOT / "app/native/internal/web/assets/brand/neko-peek"
+WORDMARK = ROOT / "app/native/internal/web/assets/app/aurora/wordmark.svg"
 FONTS = ROOT / "app/native/internal/web/assets/fonts"
 FILL = "#2A2928"
-BRAND_SOURCE = "cfdb5cf21a02fcb3333aeea6f9f65ada6a77595c"
+FONT_SOURCE = "cfdb5cf21a02fcb3333aeea6f9f65ada6a77595c"
 
 
 def source_bytes(path):
-    # The original Geist inputs and approved lockup are archived in this repository.
-    ref = f"{BRAND_SOURCE}:{path.relative_to(ROOT).as_posix()}"
+    # The original Geist inputs are archived in this repository.
+    ref = f"{FONT_SOURCE}:{path.relative_to(ROOT).as_posix()}"
     return subprocess.check_output(["git", "show", ref], cwd=ROOT)
 
 
@@ -63,11 +63,11 @@ def svg(width, height, title, description, body):
 
 
 def lockup(x, y, width):
-    raw = source_bytes(BRAND / "nekobot-lockup-light.svg").decode("utf-8")
+    raw = WORDMARK.read_text(encoding="utf-8")
     inner = raw[raw.index(">") + 1:raw.rindex("</svg>")]
     inner = re.sub(r"<title.*?</title>|<desc.*?</desc>|<!--.*?-->", "", inner, flags=re.S)
-    inner = inner.replace("#2A2928", "#163A62").replace("#F5F0E6", "#FFFFFF").replace("#454241", "#3276AD")
-    return f'<svg x="{x}" y="{y}" width="{width}" height="{width * 96 / 337.4959:.3f}" viewBox="0 0 337.4959 96" aria-hidden="true">{inner}</svg>'
+    inner = "\n".join(line.rstrip() for line in inner.splitlines() if line.strip())
+    return f'<svg x="{x}" y="{y}" width="{width}" height="{width * 128 / 529:.3f}" viewBox="0 0 529 128" aria-hidden="true">{inner}</svg>'
 
 
 def conversation(x, y, scale=1):

@@ -4,10 +4,10 @@ The banner is a static composition for this repository. Desktop and narrow-scree
 
 ## Artwork and typography
 
-- Existing Neko Aurora lockup is reused without changing its path geometry: [historical source asset](https://github.com/meiiie/neko-aurora/blob/cfdb5cf21a02fcb3333aeea6f9f65ada6a77595c/app/native/internal/web/assets/brand/neko-peek/nekobot-lockup-light.svg).
+- Both banners embed the current [Neko Aurora product wordmark](../../app/native/internal/web/assets/app/aurora/wordmark.svg), including its original cat paths and outlined Be Vietnam Pro lettering.
 - Neko Peek is derived from `meiiie/wiii`, revision `6b1c30b15b4c67e3c841ae870e6989577fc228f8`. Preserve its [AGPL3 license](../../app/native/internal/web/assets/brand/neko-peek/licenses/AGPL-3.0.txt) and [provenance](../../app/native/internal/web/assets/brand/neko-peek/PROVENANCE.md).
 - Geist glyphs are outlined from the existing Latin/Vietnamese/Latin Extended WOFF2 subsets. The [SIL OFL1.1 notice](licenses/Geist-OFL-1.1.txt) is preserved here byte-for-byte from revision `cfdb5cf21a02fcb3333aeea6f9f65ada6a77595c` for the historical banner glyphs. The product removed the Geist source fonts on 2026-10-22, as recorded in its provenance. No runtime font fetch is needed.
-- `generate_presentation.py` generates the two banners and three static badges. It reads the approved lockup and fonts from the historical Git revision above. Regeneration requires that commit in the local Git history plus fontTools with WOFF2/Brotli support.
+- `generate_presentation.py` generates the two banners and three static badges. It reads the product wordmark from this checkout and the Geist fonts from Git revision `cfdb5cf21a02fcb3333aeea6f9f65ada6a77595c`. Regeneration requires that commit in the local Git history plus fontTools with WOFF2/Brotli support.
 - Badges describe development status and source architecture. They do not assert passing CI, a stable release or an application-wide license. No new license grant for unrelated application code is made here.
 
 ## Historical application screenshots
