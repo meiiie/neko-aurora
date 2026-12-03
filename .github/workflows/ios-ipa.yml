@@ -24,7 +24,9 @@ jobs:
           cache: npm
           cache-dependency-path: app/ios/package-lock.json
       - name: Check instance selection and offline retry configuration
-        run: node --test app/ios/scripts/host.test.mjs
+        run: |
+          node --test app/ios/scripts/host.test.mjs
+          python3 app/ios/scripts/test_iphone.py
       - name: Build and verify unsigned iPhoneOS application
         env:
           AURORA_IOS_URL: ${{ inputs.aurora_url }}

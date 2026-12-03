@@ -7,6 +7,7 @@ import plistlib
 import struct
 import subprocess
 import sys
+import time
 import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -117,15 +118,16 @@ def install(path):
     def query(*args):
         result = subprocess.run([*engine, *args, "--json"], check=True, stdout=subprocess.PIPE, cwd=folder)
         return json.loads(result.stdout)
+    print("Đang đợi iPhone qua USB. Mở khoá và chọn Tin cậy nếu được hỏi. Ctrl+C để huỷ.", flush=True)
     device = select_usb(query("devices"))
     while not device:
-        input("Cắm cáp USB truyền dữ liệu, mở khoá iPhone, chọn Tin cậy rồi nhấn Enter. ")
+        time.sleep(3)
         device = select_usb(query("devices"))
     if not query("login", "--status").get("authenticated"):
         subprocess.Popen([str(folder / "iPASide.exe")], cwd=folder)
-        input("Đăng nhập Apple ID và xác nhận trong cửa sổ iPASide. Sau đó nhấn Enter. ")
-        if not query("login", "--status").get("authenticated"):
-            raise ValueError("iPASide chưa xác nhận tài khoản.")
+        print("Đăng nhập Apple ID và xác nhận trong cửa sổ iPASide. Aurora sẽ tự tiếp tục.", flush=True)
+        while not query("login", "--status").get("authenticated"):
+            time.sleep(3)
     subprocess.run([*engine, "sideload", str(path), "--udid", device, "--connection", "usb"],
                    cwd=folder, check=True)
     print("Trình cài đã báo thành công. Mở Neko Aurora trên iPhone.")

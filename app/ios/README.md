@@ -5,11 +5,11 @@ A Capacitor app for iPhone. The USB build opens a local setup screen. Enter your
 ## Cài lên iPhone từ Windows
 
 1. Tải **NekoAurora-iPhone-USB** trong [GitHub Actions](https://github.com/meiiie/neko-aurora/actions/workflows/ios-ipa.yml) rồi giải nén toàn bộ vào cùng một thư mục. Gói gồm IPA cho iPhone thật, mã SHA-256 và trình khởi chạy.
-2. Chuẩn bị một lần trên Windows với Python 3, trình điều khiển USB của Apple (Apple Devices hoặc iTunes) và [iPASide từ nhà phát triển](https://github.com/pwnapplehat/iPASide/releases/latest). Cắm cáp truyền dữ liệu, mở khoá iPhone và chọn **Tin cậy** khi được hỏi.
+2. Chuẩn bị một lần trên Windows với trình điều khiển USB của Apple (Apple Devices hoặc iTunes) và [iPASide từ nhà phát triển](https://github.com/pwnapplehat/iPASide/releases/latest). Trình khởi chạy dùng luôn Python đi kèm iPASide. Cắm cáp truyền dữ liệu, mở khoá iPhone và chọn **Tin cậy** khi được hỏi.
 3. Bấm đúp **Cai-Aurora.cmd**. Công cụ kiểm tra đúng ứng dụng và mã SHA-256, tìm thiết bị USB và mở iPASide khi cần đăng nhập Apple ID. Nhập tài khoản và xác nhận hai yếu tố ở cửa sổ trình ký. Nếu cắm nhiều thiết bị, bạn chọn máy cần cài.
 4. Mở **Neko Aurora** trên điện thoại. Nếu iOS yêu cầu, bật **Chế độ nhà phát triển** trong **Cài đặt → Quyền riêng tư & Bảo mật**, khởi động lại rồi xác nhận. Tài khoản Personal Team miễn phí cần ký lại sau 7 ngày. [Hướng dẫn Apple](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device) · [Giới hạn Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account/)
 
-Để chỉ kiểm tra gói, chạy `py -3 iphone.py verify` trong thư mục giải nén. Nếu đang dùng AltServer trên Windows, giữ Shift khi bấm biểu tượng AltServer rồi chọn **Sideload .ipa…** và mở cùng file `NekoAurora.ipa`. [Tài liệu AltServer](https://faq.altstore.io/release-notes/altserver)
+Để chỉ kiểm tra gói, chạy `Cai-Aurora.cmd verify` trong thư mục giải nén. Nếu đang dùng AltServer trên Windows, giữ Shift khi bấm biểu tượng AltServer rồi chọn **Sideload .ipa…** và mở cùng file `NekoAurora.ipa`. [Tài liệu AltServer](https://faq.altstore.io/release-notes/altserver)
 
 ## Native features of a host-specific build
 
