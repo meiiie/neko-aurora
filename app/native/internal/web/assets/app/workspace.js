@@ -15,7 +15,7 @@
     return node;
   };
   const icon = name => window.AURORA_ICONS.icon(name, 20);
-  const normalize = value => String(value).toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replace(/đ/g, "d");
+  const normalize = window.AURORA_UX.foldSearch;
   const desktop = matchMedia("(min-width: 900px)");
   const filters = { all: "Tất cả", unread: "Chưa đọc", working: "Đang làm", waiting: "Cần bạn" };
   let bridge, scope, filter = "all", mode = "chat", queued = false, collapsed = false;
@@ -30,6 +30,7 @@
     ["pages", "Thư viện trang", "folder"],
     ["apps", "Kết nối ứng dụng", "layout-grid"],
     ["vault", "Vault", "shield-check"],
+    ["cloud", "Máy tính cloud", "monitor", "cloud Zalo Web"],
     ["network", "Giao tiếp agent", "users"],
     ["settings", "Cài đặt", "sun-moon"],
   ];
@@ -69,7 +70,11 @@
   }
   function activate(id) {
     if (!current().ready) return;
-    $("#workspaceNav").hidePopover();
+    const nav = $("#workspaceNav");
+    if (nav.matches(":popover-open")) {
+      nav.hidePopover();
+      $("#workspaceMenuButton").focus({ preventScroll: true });
+    }
     if (id === "chat" || id === "routines") {
       mode = id;
       cancelRoutines();
@@ -192,17 +197,20 @@
     const owner = `${view.workspaceId}:${view.current}`, size = readingSize(box);
     if (!force && reading?.owner === owner && reading.size !== size) return;
     const top = box.getBoundingClientRect().top;
-    const node = [...box.querySelectorAll("[data-message-id]")].find(item => item.getBoundingClientRect().bottom > top + 5);
+    const inset = parseFloat(getComputedStyle(box).scrollPaddingBlockStart) || 0;
+    const node = [...box.querySelectorAll("[data-message-id]")].find(item => item.getBoundingClientRect().bottom > top + inset + 1);
     const offset = node ? node.getBoundingClientRect().top - top : 0;
     const stableOffset = reading?.owner === owner && reading.node === node && Math.abs(reading.offset - offset) < 1 ? reading.offset : offset;
-    reading = { owner, size, node, offset: stableOffset, bottom: box.scrollHeight - box.clientHeight - box.scrollTop < 3 };
+    reading = { owner, size, node, inset, offset: stableOffset, bottom: box.scrollHeight - box.clientHeight - box.scrollTop < 3 };
   }
   function restoreReading() {
     const view = current(), box = $("#messages");
     if (reading?.owner === `${view.workspaceId}:${view.current}` && reading.size !== readingSize(box)) {
       if (reading.bottom && getSelection()?.isCollapsed !== false) box.scrollTop = box.scrollHeight;
       else if (reading.node?.isConnected && box.contains(reading.node)) {
-        box.scrollTop += reading.node.getBoundingClientRect().top - box.getBoundingClientRect().top - reading.offset;
+        const rect = reading.node.getBoundingClientRect();
+        const offset = Math.max(reading.offset, Math.min(0, reading.inset + 2 - rect.height));
+        box.scrollTop += rect.top - box.getBoundingClientRect().top - offset;
       }
     }
     rememberReading(true);
@@ -295,9 +303,9 @@
         const description = agent.status === "working" ? text("Đang làm việc…") : agent.waiting ? text("Chờ bạn duyệt") : agent.snipKey ? window.__I18N.message(agent.snipKey, agent.snipArgs) : agent.snip || members || agent.desc || text(agent.kind === "group" ? "Nhóm" : "Bot");
         return { label: agent.name, description, members, agent, run: () => openBot(agent.id) };
       }),
-      ...actions.map(([id, label, name]) => ({ label: text(label), description: "Đi đến", icon: name, run: () => activate(id) })),
-      { label: text("Tạo bot mới"), description: "Thao tác", icon: "plus", run: () => bridge.action("create") },
-    ].filter(entry => !q || normalize([entry.label, entry.description, entry.members].filter(Boolean).join(" ")).includes(q));
+      ...actions.map(([id, label, name, keywords]) => ({ label: text(label), description: text("Đi đến"), icon: name, keywords: keywords && label + " " + keywords, run: () => activate(id) })),
+      { label: text("Tạo bot mới"), description: text("Thao tác"), icon: "plus", run: () => bridge.action("create") },
+    ].filter(entry => !q || normalize([entry.label, entry.description, entry.members, entry.keywords].filter(Boolean).join(" ")).includes(q));
     paletteIndex = Math.min(paletteIndex, Math.max(0, paletteEntries.length - 1));
     const results = $("#workspaceResults");
     results.replaceChildren();
@@ -311,7 +319,7 @@
       const avatar = entry.agent ? bridge.avatar(entry.agent, 36) : icon(entry.icon);
       avatar.classList.add("workspace-result-avatar");
       const copy = make("span", "workspace-result-copy");
-      copy.append(literal("b", "", entry.label), literal("small", "", entry.agent ? entry.description : text(entry.description)));
+      copy.append(literal("b", "", entry.label), literal("small", "", entry.description));
       node.append(avatar, copy);
       if (entry.members) node.title = entry.members;
       if (entry.agent?.unread) {

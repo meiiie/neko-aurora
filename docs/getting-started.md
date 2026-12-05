@@ -2,6 +2,9 @@
 
 [← Tổng quan](../README.md) · [Trạng thái hỗ trợ](project-status.md) · [Đóng góp](../CONTRIBUTING.md)
 
+Để cài ứng dụng iPhone từ Windows bằng cáp USB và Apple ID, xem [bộ cài Neko Aurora cho iPhone](../app/ios/README.md).
+Phần [harness và kiểm chứng iPhone](research/aurora-harness-ios-2026-12-03.md) mô tả nơi agent chạy, quyền công cụ và các phép thử thực tế.
+
 Đây là hướng dẫn build development từ source trên Windows, không phải installer hoặc cam kết production. Mọi lệnh dưới đây chạy từ root của checkout mới; không ghép vào Wiii hay state đang dùng.
 
 ## Build và chạy local trên Windows

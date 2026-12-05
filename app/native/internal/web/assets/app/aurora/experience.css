@@ -135,8 +135,7 @@ html:lang(zh) #thread .msg { line-height: 1.75; letter-spacing: .01em; }
   #list > .top { gap: 8px; }
   #list > .top #workspaceSearchButton { display: grid; place-items: center; margin-left: auto; width: 36px; height: 36px; background: var(--card); border: 1px solid var(--line); box-shadow: none; }
   #list > .top #newBtn { margin-left: 0; }
-  #list .dock { display: none; }
-  #list .dock:has(input:not(:placeholder-shown)) { display: flex; }
+  #list .dock { display: flex; }
   #list .workspace-list-heading { padding: 0 12px 2px; }
   #list .workspace-list-heading h1 { font-size: 12px; }
   #list .workspace-list-heading output { font-size: 10px; }

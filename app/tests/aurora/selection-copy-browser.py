@@ -3,7 +3,6 @@ import functools
 import http.server
 import json
 import os
-import re
 import threading
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -69,7 +68,7 @@ try:
                 path=urlsplit(route.request.url).path
                 if route.request.method!='GET':posts.append(path)
                 if path.endswith('/events'):route.fulfill(content_type='text/event-stream',body='');return
-                if path.endswith('/state'):data={'workspaceId':scope,'agents':[{'id':'bot-'+x,'name':'Chat '+x,'status':'idle','av':{}} for x in ['a','b']],'pending':[],'ai':{},'secrets':[]}
+                if path.endswith('/state'):data={'workspaceId':scope,'agents':[{'id':'bot-'+x,'name':'Chat '+x+(' · B' if scope=='selection-copy-b' else ''),'status':'idle','av':{}} for x in ['a','b']],'pending':[],'ai':{},'secrets':[]}
                 elif path.endswith('/messages'):data=[{'id':'reply','taskId':'reply','agentId':'bot-a','role':'agent','text':TEXT,'t':'2026-10-29T06:00:00Z'},{'id':'owner','taskId':'owner','agentId':'bot-a','role':'user','text':'Owner **literal**','t':'2026-10-29T06:01:00Z'}] if 'bot-a' in path else []
                 else:data={}
                 route.fulfill(json=data)
@@ -149,12 +148,13 @@ try:
             assert copy()['handled'] is False
             page.locator('#backBtn').click();page.locator('#rows .row[data-id=bot-a] .rowin').click()
             select('h3');scope='selection-copy-b';page.evaluate('window.__AURORA.reload()')
-            expect(page.locator('#thread')).to_have_class(re.compile(r'\boff\b'))
+            expect(page.locator('#threadName')).to_have_text('Chat a · B')
+            assert page.evaluate('!window.oldReply.isConnected && !getSelection().toString()')
             assert copy()['handled'] is False
-            page.locator('#rows .row[data-id=bot-a] .rowin').click()
             expect(page.locator('#input')).to_have_value('')
             print('PASS chat and workspace changes cannot copy a retained old range')
-            with page.expect_navigation(wait_until='load'):page.evaluate('window.__I18N.set("en")')
+            page.evaluate('window.__I18N.set("en")')
+            expect(page.locator('html')).to_have_attribute('lang','en')
             page.set_viewport_size({'width':1280,'height':900})
             expect(body).to_be_visible();select('h3');assert copy()['text']=='# Kế hoạch **Aurora**'
             page.screenshot(path=str(OUT/'selection-copy-desktop-en.png'))

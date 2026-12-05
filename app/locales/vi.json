@@ -1,5 +1,13 @@
 {
   "ui": {
+    "workspace.search.placeholder": "Tìm bot, nhóm, tin nhắn…",
+    "workspace.search.label": "Tìm bot, nhóm và tin nhắn",
+    "chat.find.previous": "Tin khớp trước",
+    "chat.find.next": "Tin khớp tiếp theo",
+    "chat.find.close": "Đóng tìm kiếm",
+    "chat.find.position": "Tin nhắn {{current, number}} / {{count, number}}",
+    "chat.find.empty": "Không tìm thấy trong các tin nhắn đã tải.",
+    "chat.find.missing": "Tin đã chọn nằm ngoài phần hội thoại đang hiển thị.",
     "settings.locale.title": "Ngôn ngữ và định dạng",
     "settings.locale.language": "Ngôn ngữ giao diện",
     "settings.locale.auto": "Theo thiết bị",
@@ -519,6 +527,8 @@
     "hosted.sentTo": "Mã đã gửi tới {{email}}",
     "hosted.devCode": "Chế độ thử: mã của bạn là {{code}}",
     "hosted.plan": "Gói {{plan}} · {{count, number}} tin/ngày",
+    "ai.hosted.default": "Các bot dùng kết nối AI của máy chủ theo mặc định.",
+    "ai.hosted.missing": "Người quản lý cần kết nối AI trên máy chủ để bot có thể trả lời.",
     "vault.demoResult": "Đã nhận (bản thử, không trừ tiền): thẻ đuôi {{digits}}, tên {{name}}, hạn {{expiry}}, CVC {{cvc}}.",
     "vault.present": "có",
     "vault.missing": "thiếu",

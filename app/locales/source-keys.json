@@ -1,4 +1,9 @@
 {
+  "Tìm bot, nhóm, tin nhắn…": "workspace.search.placeholder",
+  "Tìm bot, nhóm và tin nhắn": "workspace.search.label",
+  "Tin khớp trước": "chat.find.previous",
+  "Tin khớp tiếp theo": "chat.find.next",
+  "Đóng tìm kiếm": "chat.find.close",
   "Trình duyệt đã đóng": "cloud.browser_closed",
   "Trình duyệt sẵn sàng": "cloud.browser_ready",
   "Đang khởi động": "cloud.starting",

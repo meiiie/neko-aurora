@@ -20,6 +20,21 @@
 #thread .workspace-tool span { display: none; }
 #thread .workspace-tool:hover { background: var(--sunk); }
 #thread #messages { padding: 12px var(--chat-gutter) 16px; scroll-padding-block: 16px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.findbar { flex: none; padding: 4px var(--chat-gutter) 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.find-tools, .find-field { display: flex; align-items: center; gap: 2px; }
+.find-field { flex: 1; min-width: 0; padding-inline: 10px 4px; margin-inline-end: 4px; border: 1px solid var(--line-2); border-radius: 12px; color: var(--mute); background: var(--card); }
+.find-field:focus-within { border-color: var(--workspace-accent); outline: 1px solid var(--workspace-accent); }
+.find-field input { width: 100%; min-width: 0; min-height: 42px; border: 0; padding-inline: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 16px; outline: 0; }
+.find-tools button { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink); }
+.find-tools button:enabled:is(:hover, :focus-visible) { background: var(--sunk); }
+.find-tools button:focus-visible { outline: 2px solid var(--workspace-accent); outline-offset: -2px; }
+.find-tools button:disabled { opacity: .35; }
+#findPrev .mi { transform: rotate(180deg); }
+#findCount { display: block; color: var(--mute); font-size: 13px; line-height: 1.5; }
+#findCount:not(:empty) { margin-top: 4px; }
+#thread .msg.hit { outline: 1px dashed var(--mute); outline-offset: 2px; }
+#thread .msg.hit[data-find-current] { outline: 2px solid var(--workspace-accent); outline-offset: 2px; }
+::highlight(aurora-find) { background-color: Highlight; color: HighlightText; }
 #thread .message-item { position: relative; width: fit-content; max-width: min(80%, 66ch); margin: 0 0 18px; font-size: 16px; }
 #thread .message-item.mine { margin-left: auto; }
 #thread .message-item.run-next { margin-bottom: 5px; }

@@ -120,14 +120,16 @@ try:
 
             for i in range(20):
                 language = 'en' if i % 2 == 0 else 'vi'
-                with page.expect_navigation(wait_until='load'):
-                    page.evaluate('(language)=>window.__I18N.set(language)', language)
+                assert page.evaluate('(language)=>window.__I18N.set(language)', language)
+                expect(page.locator('html')).to_have_attribute('lang', language)
+                page.reload()
                 expect(page.locator('#input')).to_have_value('Nháp reload · giữ nguyên')
                 expect(page.locator('#startup')).to_be_hidden()
                 assert page.evaluate('window.__I18N.lang') == language
+                assert page.url.endswith('#bot-a')
             print('PASS twenty language reloads preserve the draft and current conversation')
-            with page.expect_navigation(wait_until='load'):
-                page.evaluate('window.__I18N.set("en")')
+            assert page.evaluate('window.__I18N.set("en")')
+            expect(page.locator('html')).to_have_attribute('lang', 'en')
             expect(page.locator('#input')).to_have_value('Nháp reload · giữ nguyên')
             mode = 'failed'
             page.set_viewport_size({'width':1280, 'height':900})
@@ -153,6 +155,34 @@ try:
             expect(page.locator('#startup')).to_be_hidden()
             assert not posts and not errors, {'posts':posts, 'errors':errors}
             print('PASS expired session uses sign-in instead of a reload error')
+
+            code = page.locator('#loginCode')
+            hint = page.locator('#loginHint')
+            reconnect = page.locator('#loginReconnect')
+            submit = page.locator('#loginForm button')
+            page.set_viewport_size({'width':390, 'height':844})
+            page.route('**/app/login', lambda route: route.fulfill(**login_response))
+            code.fill('fixture-owner-code')
+            for status, content_type, body, message, can_reconnect in [
+                (503, 'text/html', '<p>Sleeping</p>', "Couldn't connect to server", True),
+                (401, 'text/html', '<p>Sign in to the host</p>', "Couldn't connect to server", True),
+                (200, 'text/html', '<p>Wake devbox</p>', "Couldn't connect to server", True),
+                (401, 'text/plain', 'invalid_code\n', 'Incorrect code', False),
+                (429, 'text/plain', 'too_many_attempts\n', 'Too many attempts, wait 5 minutes', False),
+            ]:
+                login_response = {'status':status, 'content_type':content_type, 'body':body}
+                submit.click()
+                expect(hint).to_have_text(message)
+                expect(code).to_have_value('fixture-owner-code')
+                expect(submit).to_be_enabled()
+                assert reconnect.is_visible() == can_reconnect
+                assert (code.get_attribute('aria-invalid') == 'true') == (body.strip() == 'invalid_code')
+            mode = 'ok'
+            login_response = {'json':{'ok':True}}
+            submit.click()
+            expect(page.locator('#login')).to_be_hidden()
+            expect(code).to_have_value('')
+            print('PASS owner sign-in distinguishes host outages, rate limiting and invalid codes; correct code opens workspace')
         except Exception:
             print('STARTUP FAILURE', json.dumps({'errors':errors, 'requests':failures}))
             page.screenshot(path=str(OUT/'startup-failure.png'))

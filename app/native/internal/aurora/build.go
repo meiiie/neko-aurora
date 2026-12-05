@@ -172,10 +172,19 @@ func (s *Service) computerContext(bot string) string {
 }
 
 var (
-	dlLinkRe = regexp.MustCompile(`\[([^\]\n]{1,200})\]\((/app/api/agents/([A-Za-z0-9_-]+)/computer/download\?path=([^)\s]+))\)`)
+	dlLinkRe = regexp.MustCompile(`\[([^\]\n]{1,200})\]\((/app/api/agents/([A-Za-z0-9_-]+)/computer/download\?([^)\s]+))\)`)
 	doneRe   = regexp.MustCompile(`(?i)(\bxong\s*[!.:]|đã (tạo|làm|dựng|render|ghép|xuất|hoàn thành)( \S+){0,3} xong|hoàn tất|đã hoàn thành|link tải|tải (về )?(tại|ở đây)|here is the (file|link)|download link)`)
 	fileWord = regexp.MustCompile(`(?i)(pptx|mp4|video|slide|file|tệp|link|\.csv|\.xlsx|\.pdf|\.png|landing\s*page|trang\s*web|website|html)`)
 )
+
+// downloadClaim follows the download handler's path and optional workspace scope.
+func (s *Service) downloadClaim(bot string, match []string) (string, bool) {
+	query, err := url.ParseQuery(match[4])
+	path := query.Get("path")
+	scopes, scoped := query["workspaceId"]
+	return path, err == nil && path != "" && match[3] == bot &&
+		(!scoped || len(scopes) == 1 && scopes[0] == s.workspaceID)
+}
 
 // verifyClaims checks every download link against the bot's computer and
 // rewrites links to files that do not exist. strict also flags a done-claim
@@ -188,12 +197,8 @@ func (s *Service) verifyClaims(bot, text string, strict bool) (string, []string)
 	okLinks := 0
 	text = dlLinkRe.ReplaceAllStringFunc(text, func(m string) string {
 		g := dlLinkRe.FindStringSubmatch(m)
-		p, err := url.QueryUnescape(g[4])
-		if err != nil {
-			p = g[4]
-		}
-		p = strings.TrimPrefix(strings.TrimPrefix(p, "/home/bot"), "/")
-		if g[3] == bot {
+		p, valid := s.downloadClaim(bot, g)
+		if valid {
 			if f, size, err := s.PC.OpenFile(bot, p); err == nil {
 				f.Close()
 				if size > 0 {

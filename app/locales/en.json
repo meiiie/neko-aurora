@@ -1,5 +1,13 @@
 {
   "ui": {
+    "workspace.search.placeholder": "Search bots, groups, messages…",
+    "workspace.search.label": "Search bots, groups and messages",
+    "chat.find.previous": "Previous matching message",
+    "chat.find.next": "Next matching message",
+    "chat.find.close": "Close search",
+    "chat.find.position": "Message {{current, number}} of {{count, number}}",
+    "chat.find.empty": "No matches in the loaded messages.",
+    "chat.find.missing": "The selected message is outside the conversation currently displayed.",
     "settings.locale.title": "Language and formats",
     "settings.locale.language": "Interface language",
     "settings.locale.auto": "Match device",
@@ -519,6 +527,8 @@
     "hosted.sentTo": "Code sent to {{email}}",
     "hosted.devCode": "Test mode: your code is {{code}}",
     "hosted.plan": "{{plan}} plan · {{count, number}} messages/day",
+    "ai.hosted.default": "Bots use the server’s AI connection by default.",
+    "ai.hosted.missing": "Ask your administrator to connect an AI provider on the server so bots can reply.",
     "vault.demoResult": "Received (demo, no charge): card ending {{digits}}, name {{name}}, expiry {{expiry}}, CVC {{cvc}}.",
     "vault.present": "provided",
     "vault.missing": "missing",

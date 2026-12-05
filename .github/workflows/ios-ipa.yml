@@ -1,0 +1,64 @@
+name: iPhone USB kit
+on:
+  push:
+    paths:
+      - '.github/workflows/ios-ipa.yml'
+      - 'app/ios/**'
+  workflow_dispatch:
+    inputs:
+      aurora_url:
+        description: 'Optional HTTPS Aurora workspace. Leave empty to choose on the phone.'
+        required: false
+        type: string
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/ios/package-lock.json
+      - name: Check instance selection and offline retry configuration
+        run: |
+          node --test app/ios/scripts/host.test.mjs
+          python3 app/ios/scripts/test_iphone.py
+      - name: Build and verify unsigned iPhoneOS application
+        env:
+          AURORA_IOS_URL: ${{ inputs.aurora_url }}
+        run: bash app/ios/scripts/build-iphone.sh "$RUNNER_TEMP/aurora-iphone"
+      - name: Launch portable build in an iPhone simulator
+        if: ${{ !inputs.aurora_url }}
+        working-directory: app/ios
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c 'import json, sys; print(next(d["udid"] for runtime, devices in json.load(sys.stdin)["devices"].items() if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone")))')
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination "platform=iOS Simulator,id=$device" -derivedDataPath "$RUNNER_TEMP/simulator" build
+          xcrun simctl install "$device" "$RUNNER_TEMP/simulator/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun swiftc scripts/check-launch.swift -o "$RUNNER_TEMP/check-aurora-screen"
+          xcrun simctl launch "$device" online.holilihu.nekoaurora
+          for attempt in {1..12}; do
+            sleep 5
+            xcrun simctl io "$device" screenshot "$RUNNER_TEMP/aurora-simulator.png"
+            if "$RUNNER_TEMP/check-aurora-screen" "$RUNNER_TEMP/aurora-simulator.png"; then exit 0; fi
+          done
+          echo "The workspace form did not render on the simulator." >&2
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.aurora_url && !cancelled() }}
+        with:
+          name: Aurora-iPhone-simulator
+          path: ${{ runner.temp }}/aurora-simulator.png
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NekoAurora-iPhone-USB
+          path: ${{ runner.temp }}/aurora-iphone/
+          if-no-files-found: error
+          retention-days: 14

@@ -1,5 +1,13 @@
 {
   "ui": {
+    "workspace.search.placeholder": "搜尋機器人、群組和訊息…",
+    "workspace.search.label": "搜尋機器人、群組和訊息",
+    "chat.find.previous": "上一則符合的訊息",
+    "chat.find.next": "下一則符合的訊息",
+    "chat.find.close": "關閉搜尋",
+    "chat.find.position": "第 {{current, number}} 則，共 {{count, number}} 則",
+    "chat.find.empty": "已載入的訊息中沒有符合項目。",
+    "chat.find.missing": "目前顯示的對話中沒有所選訊息。",
     "settings.locale.title": "語言與格式",
     "settings.locale.language": "介面語言",
     "settings.locale.auto": "依照裝置",
@@ -519,6 +527,8 @@
     "hosted.sentTo": "驗證碼已傳送至 {{email}}",
     "hosted.devCode": "測試模式：你的驗證碼是 {{code}}",
     "hosted.plan": "{{plan}} 套餐 · 每天 {{count, number}} 條訊息",
+    "ai.hosted.default": "機器人預設使用伺服器的 AI 連線。",
+    "ai.hosted.missing": "請管理員在伺服器上連接 AI 服務，機器人才能回覆。",
     "vault.demoResult": "已接收（演示，不扣款）：卡號末尾 {{digits}}，姓名{{name}}，有效期{{expiry}}，CVC {{cvc}}。",
     "vault.present": "已提供",
     "vault.missing": "缺失",

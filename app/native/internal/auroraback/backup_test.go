@@ -25,6 +25,7 @@ func TestSnapshotRestoreRotateAndKeyNeverArchived(t *testing.T) {
 	write(t, filepath.Join(st, "transactions.jsonl"), "{\"a\":1}\n{\"b\":2}\n{\"torn\":")
 	write(t, filepath.Join(st, "aurora", "vault.json"), "CIPHERTEXT")
 	write(t, filepath.Join(st, "aurora", "vault.key"), "SECRET-KEY")
+	write(t, filepath.Join(st, "hub", "zai-api-key"), "fictional-provider-key")
 	write(t, filepath.Join(st, "aurora", "vapid.pem"), "pem")
 	write(t, filepath.Join(st, "aurora", "core-home", "cache"), "x")
 	write(t, filepath.Join(st, "writer.lock"), "")
@@ -52,7 +53,7 @@ func TestSnapshotRestoreRotateAndKeyNeverArchived(t *testing.T) {
 	if string(b) != "{\"a\":1}\n{\"b\":2}\n" || string(v) != "CIPHERTEXT" {
 		t.Fatalf("%q %q", b, v)
 	}
-	for _, no := range []string{"aurora/vault.key", "writer.lock", "aurora/core-home/cache", "backups"} {
+	for _, no := range []string{"aurora/vault.key", "hub/zai-api-key", "writer.lock", "aurora/core-home/cache", "backups"} {
 		if _, err := os.Stat(filepath.Join(dst, no)); err == nil {
 			t.Fatalf("%s restored", no)
 		}
@@ -63,7 +64,7 @@ func TestSnapshotRestoreRotateAndKeyNeverArchived(t *testing.T) {
 }
 
 func TestRestoreRefusesTraversalBeforeWriting(t *testing.T) {
-	for _, name := range []string{"../evil", "/abs", "a/../../b", "aurora/vault.key", "c:x"} {
+	for _, name := range []string{"../evil", "/abs", "a/../../b", "aurora/vault.key", "hub/zai-api-key", "HUB/ZAI-API-KEY", "c:x"} {
 		arc := filepath.Join(t.TempDir(), "x.tar.gz")
 		f, _ := os.Create(arc)
 		gz := gzip.NewWriter(f)

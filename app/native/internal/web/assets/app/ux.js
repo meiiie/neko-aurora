@@ -96,5 +96,6 @@ function acceptMessage(state,m){
   const time=a=>{const n=typeof a.t==='number'?a.t:Date.parse(a.t);return Number.isFinite(n)?n:0};
   return visible.reduce((latest,a)=>!latest||time(a)>time(latest)?a:latest,null)?.id||null;
  }
- const X={conversationTarget,sameMessageRun,streamText,readableDraft,acceptMessage,statusGate,compositionGuard,CHECKPOINT,phase,cmdShown,foldCmd,outSummary,fileInfo,kb,isDownload,isCheckpoint,isNoise,statusText};
+ function foldSearch(value){return String(value??"").toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu,"").replace(/đ/g,"d")}
+ const X={foldSearch,conversationTarget,sameMessageRun,streamText,readableDraft,acceptMessage,statusGate,compositionGuard,CHECKPOINT,phase,cmdShown,foldCmd,outSummary,fileInfo,kb,isDownload,isCheckpoint,isNoise,statusText};
 g.AURORA_UX=X;if(typeof module!=="undefined")module.exports=X})(typeof window!=="undefined"?window:globalThis);

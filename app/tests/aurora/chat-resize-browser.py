@@ -17,7 +17,7 @@ class Fixture:
         elif path.endswith('/messages'):
             agent=path.split('/')[2];data=[dict(id=agent+str(i),agentId=agent,role='agent',text='Message '+str(i)+'\n\n'+('Long text with words and wrapping lines. '*12),t='2026-10-29T04:00:00Z') for i in range(100 if agent=='a' else 5)]
         r.fulfill(status=200,content_type='application/json',body=json.dumps(data))
-READ='''()=>{const b=document.querySelector('#messages'),top=b.getBoundingClientRect().top,n=[...b.querySelectorAll('[data-message-id]')].find(n=>n.getBoundingClientRect().bottom>top+5);return {id:n?.dataset.messageId,offset:n?n.getBoundingClientRect().top-top:0,scroll:b.scrollTop,bottom:b.scrollHeight-b.clientHeight-b.scrollTop,width:b.clientWidth}}'''
+READ='''()=>{const b=document.querySelector('#messages'),top=b.getBoundingClientRect().top,edge=top+parseFloat(getComputedStyle(b).scrollPaddingTop),n=[...b.querySelectorAll('[data-message-id]')].find(n=>n.getBoundingClientRect().bottom>edge+1);return {id:n?.dataset.messageId,offset:n?n.getBoundingClientRect().top-top:0,scroll:b.scrollTop,bottom:b.scrollHeight-b.clientHeight-b.scrollTop,width:b.clientWidth}}'''
 server=FixtureHTTPServer(('127.0.0.1',0),functools.partial(Handler,directory=str(ROOT/'app/native/internal/web/assets')))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 try:
@@ -49,8 +49,9 @@ try:
             page.wait_for_function('(start)=>document.querySelector("#messages").scrollTop>start+150',arg=start);page.wait_for_timeout(160);after=position();assert 150<after['scroll']-start<350 and after['bottom']>1000,(start,after)
             later=position()['scroll'];page.wait_for_timeout(160);assert abs(position()['scroll']-later)<2
             print('PASS wheel scrolling after resize moves locally without a later jump or bottom snap')
-            before=target();page.locator('.older').evaluate('n=>n.click()');expect(page.locator('[data-message-id]')).to_have_count(100);settle();after=position();assert after['id']==before['id'] and abs(after['offset']-before['offset'])<2,(before,after)
-            resize(1280,900);after=position();assert after['id']==before['id'] and abs(after['offset']-before['offset'])<2
+            before=target();assert before['id']=='a70',before
+            page.locator('.older').evaluate('n=>n.click()');expect(page.locator('[data-message-id]')).to_have_count(100);settle();after=position();assert after['id']==before['id'] and abs(after['offset']-before['offset'])<2,(before,after)
+            resize(1280,900);after=position();assert after['id']==before['id'] and abs(after['offset']-before['offset'])<2,(before,after)
             print('PASS older-message expansion and later resize preserve the visible context')
             target();selected=page.locator('[data-message-id=a70] .msg p').last.evaluate('''n=>{const t=n.firstChild,r=document.createRange();r.setStart(t,4);r.setEnd(t,40);const s=getSelection();s.removeAllRanges();s.addRange(r);return s.toString()}''');settle();before=position();resize(390,844)
             assert page.evaluate('getSelection().toString()')==selected;after=position();assert after['id']==before['id'] and after['bottom']>1000
@@ -59,7 +60,7 @@ try:
             box.evaluate('n=>n.scrollTop=n.scrollHeight');settle();page.wait_for_timeout(80)
             for width,height in [(1280,900),(390,550),(1280,700)]:resize(width,height);assert position()['bottom']<3,position()
             print('PASS explicit bottom-follow remains at the latest message after resize')
-            page.locator('#backBtn').click();page.locator('#rows .row[data-id=b] .rowin').click();expect(page.locator('#whoBtn')).to_contain_text('Resize B');expect(page.locator('[data-message-id]')).to_have_count(5);resize(390,844);assert position()['bottom']<3
+            page.locator('#rows .row[data-id=b] .rowin').click();expect(page.locator('#whoBtn')).to_contain_text('Resize B');expect(page.locator('[data-message-id]')).to_have_count(5);resize(390,844);assert position()['bottom']<3
             assert not errors and not fx.posts,(errors,fx.posts);(OUT/'reading-positions.json').write_text(json.dumps(evidence,indent=2));print('PASS switching chats discards old reading context without sending a message')
         finally:browser.close()
 finally:server.shutdown();server.server_close()

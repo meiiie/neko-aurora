@@ -138,7 +138,7 @@ function renderList(){
  const focused=document.activeElement,focusControl=listScope===S.workspaceId&&focused.matches("#rows .rowin,#rows .pin,#rows .arch,#featured .feat");
  const focusId=focusControl?focused.closest("[data-id]").dataset.id:null,focusKind=focusControl?["rowin","pin","arch","feat"].find(c=>focused.classList.contains(c)):null;listScope=S.workspaceId;
  const all=[...S.agents].sort((a,b)=>(waiting(b)-waiting(a))||T(b.t)-T(a.t));
- const q=filter.trim().toLowerCase(),match=a=>(!q||a.name.toLowerCase().includes(q)||(a.snip||"").toLowerCase().includes(q)||(a.members||[]).some(id=>(byId(id)?.name||"").toLowerCase().includes(q)))&&(!window.AURORA_WORKSPACE||AURORA_WORKSPACE.matches(a,{waiting:waiting(a),unread:unread(a)}));
+ const q=AURORA_UX.foldSearch(filter.trim()),match=a=>(!q||[a.name,a.snip,...(a.members||[]).map(id=>byId(id)?.name)].some(value=>AURORA_UX.foldSearch(value).includes(q)))&&(!window.AURORA_WORKSPACE||AURORA_WORKSPACE.matches(a,{waiting:waiting(a),unread:unread(a)}));
  const pinned=all.filter(a=>a.pin&&match(a)),rest=all.filter(a=>!a.pin&&match(a));
  const fe=$("#featured");fe.innerHTML="";fe.classList.toggle("hidden",!pinned.length);
  pinned.forEach(a=>{const b=el("button","feat");b.dataset.id=a.id;b.dataset.noi18n="";b.setAttribute("aria-label",a.name);const av=el("span","feat-av");av.append(avatarOf(a,92,"pinned"));const bd=badge(a);if(bd)av.append(bd);const nm=el("span","feat-name");nm.append(el("span",0,a.name));if(unread(a)){nm.append(el("i","dot"));b.setAttribute("aria-label",a.name+", "+(window.__I18N?.t("chưa đọc")||"chưa đọc"))}b.append(av,nm);b.onclick=e=>{if(e.detail&&performance.now()<suppress)return;closePinnedPreview();openThread(a.id);if(e.detail===0)inp.focus({preventScroll:true})};longPress(b,a);pinnedPeek(b,a);fe.append(b)});
@@ -293,7 +293,10 @@ function renderThread(){const a=cur;if(!a)return;$("#threadName").textContent=a.
  const keepSec=[...box.querySelectorAll(".secret input[data-secret]")].map(i=>[i.closest(".secret").dataset.inputKey,i.dataset.secret,i.value]);
  const keepHints=[...box.querySelectorAll(".vault-card textarea[name=useHint]")].map(i=>({key:i.closest(".vault-card").dataset.hintKey,value:i.value,focused:i===focused,start:i.selectionStart,end:i.selectionEnd,direction:i.selectionDirection}));
  const keepEdit=[...box.querySelectorAll(".ap-body")].map(t=>[t.closest(".approval").dataset.id,t.value,t.closest(".approval").querySelector(".ap-subject")?.value]);
- const draftNodes=new Map([...box.querySelectorAll(".msg.draft[id]")].map(n=>[n.id,n]));clearVaultInputs(box);const sEl=statusEl();[...box.childNodes].forEach(n=>n!==sEl&&n.remove());if(sEl.parentNode!==box)box.append(sEl);const all=S.msgs[a.id]||[];const W=win[a.id]||(win[a.id]=PAGE);const L=all.length>W?all.slice(-W):all;const last={v:null};
+ const draftNodes=new Map([...box.querySelectorAll(".msg.draft[id]")].map(n=>[n.id,n]));clearVaultInputs(box);const sEl=statusEl();[...box.childNodes].forEach(n=>n!==sEl&&n.remove());if(sEl.parentNode!==box)box.append(sEl);const all=S.msgs[a.id]||[];
+ const searching=!findBar.classList.contains("hidden")&&findInput.value.trim();
+ const W=win[a.id]=Math.max(win[a.id]||PAGE,searching?all.length:0);
+ const L=all.length>W?all.slice(-W):all;const last={v:null};
  const first=stickFor!==a.id;if(first){stickFor=a.id;stick=true;nodeCache.clear()}const frag=document.createDocumentFragment();const mark=(n0,isNew)=>{if(isNew)[...frag.childNodes].slice(n0).forEach(n=>{if(!n.classList)return;n.classList.add("enter");n.addEventListener("animationend",()=>n.classList.remove("enter"),{once:true})})};
  if(all.length>W){const o=el("button","older","Xem tin nhắn cũ hơn");o.type="button";o.onclick=loadOlder;frag.append(o)}if(justSent)stick=true;let prevT=0;
  L.forEach((m,idx)=>{
@@ -338,7 +341,7 @@ function renderThread(){const a=cur;if(!a)return;$("#threadName").textContent=a.
  setSendMode();
  if(focused&&box.contains(focused))focused.focus({preventScroll:true});
  else if(focusMessage){const target=[...box.querySelectorAll(".message-item")].find(n=>n.dataset.messageId===focusMessage);target?.focus({preventScroll:true})}
- restoreSelection?.();if(stick&&!selectionExcerpt?.hasSelection())box.scrollTop=box.scrollHeight;if(stick)requestAnimationFrame(()=>{if(selectionExcerpt?.hasSelection())return;box.scrollTop=box.scrollHeight;justSent=false;syncJump()})}
+ restoreSelection?.();updateFind();if(stick&&!selectionExcerpt?.hasSelection())box.scrollTop=box.scrollHeight;if(stick)requestAnimationFrame(()=>{if(!stick||selectionExcerpt?.hasSelection())return;box.scrollTop=box.scrollHeight;justSent=false;syncJump()})}
 // long chats: the last PAGE messages render; older ones load on demand (button
 // or scrolling to the top) with the scroll position kept
 const PAGE=60,win={},nodeCache=new Map(),seenAt=new Map();
@@ -430,7 +433,7 @@ function sendMsg(text,options={}){const a=cur;text=text.trim();if(!a||!text)retu
  try{outboxStore.put(it)}catch{toast("Chưa lưu được tin trên thiết bị. Nội dung vẫn còn; kiểm tra dung lượng lưu trữ rồi thử lại.");return false}
  if(!options.answerFor&&!options.formFor){setRef(null);setReply(null)}sent.set(text,Date.now());outbox.push(it);buzz("tap");renderThread();pump();return true}
 function dropOutbox(it){outboxStore.remove(it.workspaceId,it.n);const i=outbox.findIndex(x=>x.n===it.n&&x.workspaceId===it.workspaceId);if(i>=0)outbox.splice(i,1)}
-function pendingCard(it){const b=el("div","msg mine pending"+(it.shown?"":" enter"),it.text);it.shown=1;if(it.quote)b.prepend(quotePreview(it.quote));
+function pendingCard(it){const b=el("div","msg mine pending"+(it.shown?"":" enter"),it.text);b.dataset.findId="pending:"+it.n;it.shown=1;if(it.quote)b.prepend(quotePreview(it.quote));
  if(it.error){const note=el("p","caption",it.error);note.setAttribute("role","status");b.append(note);const copy=el("button","pill soft","Sao chép nội dung");copy.onclick=async()=>{try{await navigator.clipboard.writeText(it.text);toast("Đã sao chép")}catch{toast("Chưa sao chép được")}};const remove=el("button","pill soft","Bỏ khỏi hàng đợi");remove.onclick=()=>{try{dropOutbox(it);renderThread()}catch{toast("Chưa xóa được tin trên thiết bị")}};b.append(copy,remove)}else b.append(el("span","chip",it.wait?"đang chờ gửi…":"đang gửi…"));return b}
 async function pump(){if(pumping||!S.workspaceId)return;pumping=true;try{for(;;){const it=outbox.find(x=>!x.error);if(!it)break;
   if(Date.now()-it.t>window.AURORA_OUTBOX.MAX_AGE){it.error="Tin đã cũ. Sao chép để xem lại trước khi gửi mới.";try{outboxStore.put(it)}catch{};continue}
@@ -462,15 +465,43 @@ document.querySelectorAll(".sheet").forEach(s=>{let y0=null,dy=0;const start=e=>
  s.addEventListener("touchmove",e=>{if(y0==null)return;dy=e.touches[0].clientY-y0;if(dy<=0){s.style.transform="";return}if(e.target.closest(".scroll")&&dy<12)return;e.preventDefault();s.classList.add("drag");s.style.transform=`translate3d(0,${dy}px,0)`},{passive:false});
  const end=()=>{if(y0==null)return;s.classList.remove("drag");if(dy>120)closeSheet(true);else s.style.transform="";y0=null};s.addEventListener("touchend",end);s.addEventListener("touchcancel",end)});
 // ---------- "+" popover ----------
-const MENUS=["#newMenu","#threadMenu","#profMenu","#plusMenu"].map(q=>$(q));let menuFor=null;
-function closeMenu(){MENUS.forEach(m=>m.classList.add("hidden"));if(menuFor)menuFor.setAttribute("aria-expanded","false");menuFor=null}
+const MENUS=[["newMenu","newBtn"],["threadMenu","threadMore"],["profMenu","profMore"],["plusMenu","plusBtn"]].map(([id,buttonId])=>{
+ const menu=document.getElementById(id),trigger=document.getElementById(buttonId);
+ trigger.setAttribute("aria-controls",id);
+ trigger.setAttribute("aria-expanded","false");
+ menu.setAttribute("aria-labelledby",buttonId);
+ return menu;
+});
+let menuFor=null;
+const menuItems=menu=>[...menu.querySelectorAll('[role="menuitem"]:not(:disabled)')].filter(item=>item.getClientRects().length);
+function closeMenu(restore=false){MENUS.forEach(m=>m.classList.add("hidden"));if(menuFor){menuFor.setAttribute("aria-expanded","false");if(restore)menuFor.focus({preventScroll:true})}menuFor=null}
 function toggleMenu(m,btn){const was=!m.classList.contains("hidden");closeMenu();if(was||sheetOpen)return;const r=btn.getBoundingClientRect();m.classList.remove("hidden");
  if(m.classList.contains("up")){m.style.top="auto";m.style.bottom=(innerHeight-r.top+8)+"px";m.style.left=Math.max(12,r.left)+"px";m.style.right="auto";m.style.transformOrigin="bottom left"}
  else{m.style.top=(r.bottom+8)+"px";m.style.right=Math.max(12,innerWidth-r.right)+"px";m.style.left="auto";m.style.bottom="auto"}
- menuFor=btn;btn.setAttribute("aria-expanded","true");buzz("tap")}
+ menuFor=btn;btn.setAttribute("aria-expanded","true");menuItems(m)[0]?.focus({preventScroll:true});buzz("tap")}
 $("#newBtn").onclick=e=>{e.stopPropagation();toggleMenu($("#newMenu"),$("#newBtn"))};
 document.addEventListener("pointerdown",e=>{if(menuFor&&!MENUS.some(m=>m.contains(e.target))&&!menuFor.contains(e.target))closeMenu()},true);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeMenu();if(sheetOpen)closeSheet(true)}});
+document.addEventListener("keydown",e=>{
+ if(e.isComposing||e.keyCode===229||e.defaultPrevented)return;
+ const trigger=e.target.closest?.('[aria-haspopup="menu"][aria-controls]');
+ if(trigger&&["ArrowUp","ArrowDown"].includes(e.key)){
+  const menu=document.getElementById(trigger.getAttribute("aria-controls"));
+  if(!MENUS.includes(menu))return;
+  e.preventDefault();if(menuFor!==trigger)trigger.click();
+  menuItems(menu).at(e.key==="ArrowUp"?-1:0)?.focus();return;
+ }
+ if(e.key==="Escape"){
+  if(menuFor){e.preventDefault();closeMenu(true)}else if(sheetOpen)closeSheet(true);
+  else if(!ctxOpen&&e.target.closest?.("#thread")&&!findBar.classList.contains("hidden")){e.preventDefault();closeFind(true)}
+  return;
+ }
+ const menu=e.target.closest?.('[role="menu"]');
+ if(!menuFor||!MENUS.includes(menu))return;
+ if(e.key==="Tab"){closeMenu(true);return}
+ const items=menuItems(menu),index=items.indexOf(document.activeElement);
+ const positions={ArrowDown:(index+1)%items.length,ArrowUp:(index-1+items.length)%items.length,Home:0,End:items.length-1};
+ if(Object.hasOwn(positions,e.key)){e.preventDefault();items[positions[e.key]]?.focus()}
+});
 // ---------- create bot ----------
 let draft={shape:0,color:0};
 function renderCreator(){const p=$("#preview");p.replaceChildren(face(draft,132));p.style.setProperty("--tint",COLORS[draft.color]);
@@ -704,17 +735,123 @@ $("#pmCopy").onclick=async()=>{closeMenu();const id=profId;try{await navigator.c
 $("#pmArch").onclick=()=>{closeMenu();const a=byId(profId);if(!a)return;api(`/agents/${a.id}`,{archived:true}).then(()=>{S.agents=S.agents.filter(x=>x.id!==a.id);renderList();history.back();toast("Đã lưu trữ")}).catch(()=>toast("Không lưu trữ được"))};
 $("#pmPin").onclick=()=>{closeMenu();const a=byId(profId);if(!a)return;api(`/agents/${a.id}`,{pin:!a.pin}).then(x=>{upsert(x);renderList();renderProfile();toast(x.pin?"Đã ghim":"Đã bỏ ghim")}).catch(()=>toast("Không ghim được"))};
 // ---------- thread header menu, find, share, + menu ----------
-$("#threadMore").onclick=e=>{e.stopPropagation();toggleMenu($("#threadMenu"),$("#threadMore"))};
+$("#threadMore").onclick=e=>{e.stopPropagation();$("#tmCloud").classList.toggle("hidden",!cur||isGroup(cur));toggleMenu($("#threadMenu"),$("#threadMore"))};
 $("#whoBtn").onclick=()=>cur&&openProfile(cur.id);
 $("#tmProfile").onclick=()=>cur&&openProfile(cur.id);
 $("#tmShare").onclick=()=>{closeMenu();if(cur)shareLink(cur)};
 $("#plusBtn").onclick=e=>{e.stopPropagation();toggleMenu($("#plusMenu"),$("#plusBtn"))};
 $("#pmGroup").onclick=()=>{closeMenu();if(sheetOpen)return;picked=cur&&!isGroup(cur)?[cur.id]:[];$("#groupSearch").value="";$("#groupName").value="";renderGroup();openSheet($("#groupSheet"))};
-function closeFind(){$("#findBar").classList.add("hidden");$("#findInput").value="";document.querySelectorAll("#messages .hit").forEach(x=>x.classList.remove("hit"))}
-function runFind(){const q=$("#findInput").value.trim().toLowerCase();const ms=[...document.querySelectorAll("#messages .msg")];ms.forEach(x=>x.classList.remove("hit"));if(!q){$("#findCount").textContent="";return}
- const hits=ms.filter(x=>x.textContent.toLowerCase().includes(q));hits.forEach(x=>x.classList.add("hit"));$("#findCount").textContent=hits.length?hits.length+" kết quả":"0";if(hits.length)hits.at(-1).scrollIntoView({block:"center"})}
-$("#tmFind").onclick=()=>{closeMenu();$("#findBar").classList.remove("hidden");$("#findInput").focus()};
-$("#findInput").oninput=runFind;$("#findClose").onclick=closeFind;
+$("#tmCloud").onclick=()=>{
+ if(!cur||isGroup(cur))return;
+ closeMenu();$("#threadMore").focus({preventScroll:true});
+ document.dispatchEvent(new CustomEvent("aurora:cloud-open",{detail:{botId:cur.id}}));
+};
+const findBar=$("#findBar"),findInput=$("#findInput"),findCount=$("#findCount");
+let findId=null,findTarget=null;
+function closeFind(restore=false){
+ if(findBar.classList.contains("hidden"))return;
+ findBar.classList.add("hidden");
+ findInput.value="";
+ findId=findTarget=null;
+ for(const node of $("#messages").querySelectorAll(".hit")){
+  node.classList.remove("hit");
+  node.removeAttribute("data-find-current");
+ }
+ window.CSS?.highlights?.delete("aurora-find");
+ l10n.uiText(findCount,"");
+ if(restore)$("#threadMore").focus({preventScroll:true});
+}
+// Keep Markdown, links and the reader's selection intact. Ranges use original
+// UTF-16 offsets even when the search folds accents across inline elements.
+function highlightFind(node,query){
+ const registry=window.CSS?.highlights;
+ if(!registry||!window.Highlight)return;
+ registry.delete("aurora-find");
+ if(!node||!query)return;
+ const points=[];
+ const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+ let folded="";
+ for(let part=walker.nextNode();part;part=walker.nextNode()){
+  let offset=0;
+  for(const char of part.data){
+   const start=offset;
+   offset+=char.length;
+   const key=AURORA_UX.foldSearch(char);
+   if(!key){
+    const last=points.at(-1);
+    if(last){last.endNode=part;last.end=offset}
+    continue;
+   }
+   const point={node:part,start,endNode:part,end:offset};
+   for(let i=0;i<key.length;i++)points.push(point);
+   folded+=key;
+  }
+ }
+ const marks=new Highlight();
+ for(let at=folded.indexOf(query);at>=0;at=folded.indexOf(query,at+query.length)){
+  const first=points[at],last=points[at+query.length-1];
+  const range=new Range();
+  range.setStart(first.node,first.start);
+  range.setEnd(last.endNode,last.end);
+  marks.add(range);
+ }
+ registry.set("aurora-find",marks);
+}
+function updateFind(step=0,scroll=false){
+ if(findBar.classList.contains("hidden"))return;
+ const query=AURORA_UX.foldSearch(findInput.value.trim());
+ const hits=[];
+ const messageId=node=>node.closest("[data-message-id]")?.dataset.messageId||node.dataset.findId||node.id;
+ for(const node of $("#messages").querySelectorAll(".msg")){
+  const matches=!!query&&AURORA_UX.foldSearch(node.textContent).includes(query);
+  node.classList.toggle("hit",matches);
+  node.removeAttribute("data-find-current");
+  if(matches)hits.push(node);
+ }
+ if(step)findTarget=null;
+ let index=hits.findIndex(node=>messageId(node)===(findTarget||findId));
+ const missing=!!findTarget&&index<0;
+ if(index<0&&!missing)index=step>0&&hits.length?0:hits.length-1;
+ else if(step&&hits.length)index=(index+step+hits.length)%hits.length;
+ const active=hits[index],previous=findId;
+ findId=active?messageId(active):null;
+ $("#findPrev").disabled=$("#findNext").disabled=hits.length<(missing?1:2);
+ if(!query||!Array.isArray(S.msgs[cur?.id]))l10n.uiText(findCount,"");
+ else if(missing||!active)l10n.bind(findCount,missing?"chat.find.missing":"chat.find.empty");
+ else l10n.bind(findCount,"chat.find.position",{current:index+1,count:hits.length});
+ highlightFind(active,query);
+ if(active){
+  findTarget=null;
+  active.setAttribute("data-find-current","");
+  if(scroll||previous!==findId){
+   stick=false;
+   active.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+  }
+ }
+}
+function findChanged(){
+ findId=null;
+ if(cur&&findInput.value.trim()&&(S.msgs[cur.id]?.length||0)>(win[cur.id]||PAGE))renderThread();
+ else updateFind(0,true);
+}
+function openFind(value="",messageId=null){
+ closeMenu();
+ findBar.classList.remove("hidden");
+ findInput.value=value;
+ findTarget=messageId;
+ findChanged();
+ findInput.focus({preventScroll:true});
+}
+$("#tmFind").onclick=()=>openFind();
+findInput.oninput=()=>{findTarget=null;findChanged()};
+$("#findPrev").onclick=()=>updateFind(-1,true);
+$("#findNext").onclick=()=>updateFind(1,true);
+$("#findClose").onclick=()=>closeFind(true);
+findBar.onkeydown=event=>{
+ if(event.isComposing||event.keyCode===229)return;
+ if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeFind(true)}
+ else if(event.key==="Enter"&&event.target===findInput){event.preventDefault();updateFind(event.shiftKey?-1:1,true)}
+};
 // ---------- misc ----------
 $("#backBtn").onclick=()=>closeThread();
 addEventListener("popstate",()=>{if(skipPop){skipPop=false;return}closeMenu();if(sheetOpen)closeSheet(true);else if(profId)closeProfile(true);else{let id="";try{id=decodeURIComponent(location.hash.slice(1))}catch{}if(byId(id))openThread(id,{replace:true});else if(cur)closeThread(true)}});
@@ -739,7 +876,50 @@ async function expiredState(request){
  $("#login").classList.remove("hidden");
 }
 function boot(){return loadState().then(applied=>{if(!applied)return;if(!es)connect();window.AURORA_WORKSPACE?.notify()}).catch(e=>{if(e.status!==401){window.AURORA_STARTUP?.failed();toast("Không kết nối được máy chủ")}})}
-let logging=false;$("#loginForm").onsubmit=async e=>{e.preventDefault();if(logging)return;logging=true;try{const r=await fetch("/app/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:$("#loginCode").value})});if(!r.ok){toast(r.status===429?"Thử quá nhiều lần, đợi 5 phút":"Mã không đúng");return}$("#loginCode").value="";await boot()}catch{toast("Không kết nối được")}finally{logging=false}};
+$("#loginForm").onsubmit = async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = form.querySelector("button");
+  if (submit.disabled) return;
+  const code = $("#loginCode");
+  const hint = form.querySelector(".sub");
+  const reconnect = $("#loginReconnect");
+  submit.disabled = true;
+  code.removeAttribute("aria-invalid");
+  hint.textContent = l10n.t("Nhập mã chủ sở hữu để mở.");
+  reconnect?.classList.add("hidden");
+  try {
+    const response = await fetch("/app/login", {
+      method: "POST", credentials: "same-origin", redirect: "error", cache: "no-store",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: code.value}),
+      signal: window.AbortSignal?.timeout?.(15000)
+    });
+    if (response.status === 401 || response.status === 429) {
+      const reason = (await response.text()).trim();
+      if (response.status === 401 && reason === "invalid_code") {
+        code.setAttribute("aria-invalid", "true");
+        hint.textContent = l10n.t("Mã không đúng");
+        return;
+      }
+      if (response.status === 429 && reason === "too_many_attempts") {
+        hint.textContent = l10n.t("Thử quá nhiều lần, đợi 5 phút");
+        return;
+      }
+    }
+    if (!response.ok || (await response.json()).ok !== true) throw new Error("owner_login_unavailable");
+    code.value = "";
+    await boot();
+  } catch {
+    hint.textContent = l10n.t("Không kết nối được máy chủ");
+    if (reconnect) {
+      // A top-level visit to the Boxes preview can wake a sleeping machine.
+      reconnect.href = location.hostname.endsWith(".onboxes.dev") ? "/" : "/app/";
+      reconnect.classList.remove("hidden");
+    }
+  } finally {
+    submit.disabled = false;
+  }
+};
 boot();
 // ---------- Aurora icons (Lucide, ISC) + haptics ----------
 function I(n,sz){return self.AURORA_ICONS?AURORA_ICONS.icon(n,sz):document.createTextNode("")}
@@ -868,12 +1048,14 @@ async function openUsage(keep=false){
 $("#closeUsage").onclick=()=>closeSheet(true);
 const _rs=renderSettings;renderSettings=function(){_rs();const B=$("#settingsBody");const c=card("Sử dụng",cell("activity","Mức dùng AI",{id:"openUsage",sub:"Token theo ngày, theo bot và theo loại",onClick:()=>openUsage()}));const last=B.querySelectorAll(".card-group");last.length>1?B.insertBefore(c,last[last.length-1]):B.append(c)};
 // ---------- chat search ----------
-let hits=[],hitQ="",tmr=0;
+let hits=[],hitQ="",hitScope="",tmr=0;
 // search snippets are plain text: markdown marks, citation brackets and directives are dropped
 const plainSnip=t=>String(t||"").replace(/\*\*|__|`+|^#+\s*|\[(\d+)\]|!?\[([^\]]*)\]\([^)]*\)/gm,(m,n,l)=>l||"").replace(/\s+/g," ").trim();
-const _rl=renderList;renderList=function(){_rl();const q=filter.trim();if(q.length<2||hitQ!==q||!hits.length)return;$("#empty").classList.add("hidden");const ul=$("#rows");const h=el("li","sec-h");h.setAttribute("role","heading");h.append(el("span",0,"Tin nhắn"));ul.append(h);
- hits.forEach(x=>{const li=el("li","hit-row");const b=el("button","hit-b");const a=byId(x.agentId);const av=el("span","row-av");if(a)av.append(avatarOf(a,36));const t=el("span","hit-t");t.append(el("b",0,x.name+(x.role==="user"?" · bạn":"")),el("span",0,plainSnip(x.snippet)));b.append(av,t);b.onclick=()=>{openThread(x.agentId);setTimeout(()=>{const f=$("#findInput");if(f){$("#findBar").classList.remove("hidden");f.value=q;runFind()}},700)};li.append(b);ul.append(li)})};
-$("#search").addEventListener("input",()=>{clearTimeout(tmr);const q=filter.trim();if(q.length<2){hits=[];hitQ="";return}tmr=setTimeout(()=>api("/search?q="+encodeURIComponent(q)).then(r=>{if(filter.trim()!==q)return;hits=r.hits||[];hitQ=q;renderList()}).catch(()=>{}),250)});
+const _rl=renderList;renderList=function(){_rl();const q=filter.trim();if(q.length<2||hitQ!==q||hitScope!==S.workspaceId||!hits.length)return;$("#empty").classList.add("hidden");const ul=$("#rows");const h=el("li","sec-h");h.setAttribute("role","heading");h.append(el("span",0,"Tin nhắn"));ul.append(h);
+ hits.forEach(x=>{const li=el("li","hit-row");const b=el("button","hit-b");const a=byId(x.agentId);const av=el("span","row-av");if(a)av.append(avatarOf(a,36));const t=el("span","hit-t");t.append(el("b",0,x.name+(x.role==="user"?" · bạn":"")),el("span",0,plainSnip(x.snippet)));b.append(av,t);
+  b.onclick=()=>{if(hitScope!==S.workspaceId||!byId(x.agentId))return;openThread(x.agentId);openFind(q,x.messageId)};
+  li.append(b);ul.append(li)})};
+$("#search").addEventListener("input",()=>{clearTimeout(tmr);const q=filter.trim(),scope=S.workspaceId;if(q.length<2){hits=[];hitQ="";return}tmr=setTimeout(()=>api("/search?q="+encodeURIComponent(q)).then(r=>{if(scope!==S.workspaceId||filter.trim()!==q)return;hits=r.hits||[];hitQ=q;hitScope=scope;renderList()}).catch(()=>{}),250)});
 // ---------- reference a chat (DS Bot "Reference a chat") ----------
 let pendingRef=null,pendingReply=null,draftStorage;try{draftStorage=localStorage}catch{}
 const composerDrafts=window.AURORA_COMPOSER_DRAFTS.create(draftStorage);let draftSaveWarned=false;
@@ -956,11 +1138,24 @@ async function openExt(id,keep){const a=byId(id),{body:B,scope,current}=startExt
  g5.append(mf,el("p","caption","Bot gọi thẳng công cụ của máy chủ đã thêm. Khoá đặt trong kho bí mật, không bao giờ hiện ra."));
  const quick=el("button","pill soft","Thiết lập nhanh");quick.type="button";quick.onclick=()=>{if(current())openModels(false,id)};B.append(quick,g1,g2,g3,g4,g5)}
 $("#closeExt").onclick=()=>closeSheet(true);
-async function quickSetupCard(B,botId,scope,current){
+async function quickSetupCard(B,botId,scope,current,serverManaged){
  const panel=el("section","quick-setup card pad"),loading=el("p","caption","Đang tải lựa chọn AI…");panel.id="quickSetup";panel.append(loading);B.append(panel);
- let x;try{x=await api("/quick-setup"+(botId?"?botId="+encodeURIComponent(botId):""))}catch{if(current()){loading.textContent="Chưa tải được thiết lập nhanh.";const retry=el("button","pill soft","Thử lại");retry.type="button";retry.onclick=()=>{if(current()){panel.remove();quickSetupCard(B,botId,scope,current)}};panel.append(retry)}return}
+ let x;try{x=await api("/quick-setup"+(botId?"?botId="+encodeURIComponent(botId):""))}catch{if(current()){loading.textContent="Chưa tải được thiết lập nhanh.";const retry=el("button","pill soft","Thử lại");retry.type="button";retry.onclick=()=>{if(current()){panel.remove();quickSetupCard(B,botId,scope,current,serverManaged)}};panel.append(retry)}return}
  if(!current())return;
  if(x.workspaceId!==scope){loading.textContent="Tài khoản đã thay đổi. Mở lại cài đặt để tải phiên bản mới.";return}
+ if(serverManaged){
+  const ai=x.effective;
+  const botOverride=botId && ai?.selection && !ai.inherited;
+  panel.replaceChildren(el("h3",0,botOverride?"AI của bot":"AI mặc định Aurora"));
+  if(ai?.configured || ai?.selection) panel.append(literalEl("strong",0,aiLabel(ai)));
+  if(!ai?.selection) panel.append(l10n.bind(el("p","caption"),ai?.configured?"ai.hosted.default":"ai.hosted.missing"));
+  if(botId && ai?.configured){
+   const back=el("button","pill","Quay lại trò chuyện");
+   back.type="button";back.onclick=()=>{if(current())closeSheet(true)};
+   panel.append(back);
+  }
+  return;
+ }
  if(!x.available||!x.providers?.length){loading.textContent="Thiết lập nhanh cần Neko Core trên máy chạy Aurora. Bạn vẫn có thể thêm kết nối trong Cấu hình nâng cao.";return}
  panel.replaceChildren(el("h3",0,"Chọn AI của bạn"),el("p","caption",botId?"Kết nối này sẽ dùng cho bot đang mở.":"Dùng mặc định cho các bot chưa chọn mô hình riêng."));
  const names={zai:"GLM · Coding Plan","zai-openai":"GLM · API",chatgpt:"ChatGPT",openai:"OpenAI · API",claude:"Claude · API","gemini-api":"Gemini · API",deepseek:"DeepSeek · API"};
@@ -1014,8 +1209,8 @@ async function quickSetupCard(B,botId,scope,current){
 }
 async function openModels(keep,botId){const {body:B,scope,current}=startExtView("Mô hình & nhà cung cấp",keep);
  let x;try{x=await api("/models")}catch{if(current()){const retry=el("button","pill soft","Thử lại");retry.type="button";retry.onclick=()=>{if(current())openModels(true,botId)};B.replaceChildren(el("p","caption","Chưa tải được cấu hình AI. Hãy thử lại."),retry)}return}if(!current())return;B.innerHTML="";
- B.append(el("p","caption","Chọn AI và kết nối tài khoản của bạn. Tin nhắn đã lưu sẽ không tự gửi lại."));
- quickSetupCard(B,botId,scope,current);
+ if(!x.hosted) B.append(el("p","caption","Chọn AI và kết nối tài khoản của bạn. Tin nhắn đã lưu sẽ không tự gửi lại."));
+ quickSetupCard(B,botId,scope,current,x.hosted);
  const advanced=el("details","quick-advanced"),A=el("div");advanced.id="providerAdvanced";advanced.append(el("summary",0,"Cấu hình nâng cao"),A);B.append(advanced);
  if(botId&&byId(botId)){const choose=el("button","pill soft","Chọn mô hình cho bot này");choose.type="button";choose.onclick=()=>{if(current())openExt(botId)};A.append(choose)}
  A.append(card("Nhà cung cấp",cell("sparkles","AI mặc định",{static:1,sub:x.defaultConfigured===true?"Đã có cấu hình · chưa kiểm tra kết nối":x.defaultConfigured===false?"Chưa thiết lập kết nối AI":"Chưa xác định trạng thái cấu hình",value:x.defaultConfigured===true?"Đã cấu hình":x.defaultConfigured===false?"Cần thiết lập":""}),...(x.providers||[]).map(p=>cell("link",p.name,{sub:p.base+" · "+p.models.join(", ")+(p.hasKey?" · có khoá":" · chưa có khoá"),value:"Xoá",onClick:()=>api(`/providers/${p.id}/delete`,{}).then(()=>{if(current()){toast("Đã xoá");openModels(true,botId)}})}))));
@@ -1228,6 +1423,7 @@ window.AURORA_WORKSPACE?.mount({
   else if(kind==="pages")openPages(false);
   else if(kind==="apps")$("#appsBtn").click();
   else if(kind==="vault")openVault();
+  else if(kind==="cloud")document.dispatchEvent(new CustomEvent("aurora:cloud-open",{detail:cur&&!isGroup(cur)?{botId:cur.id}:{}}));
   else if(kind==="network")$("#networkBtn").click();
   else if(kind==="settings")$("#meBtn").click();
  }

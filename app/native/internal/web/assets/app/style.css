@@ -123,6 +123,7 @@ code,pre,kbd{font-family:var(--na-font-family-mono)}
 @keyframes menu{from{opacity:0;transform:scale(.8)}}
 .menu button{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;border:0;background:none;border-radius:18px;padding:0 14px;font-size:17px;text-align:left}
 .menu button:active{background:var(--glass-line)}
+.menu button:focus-visible{outline:2px solid var(--workspace-accent);outline-offset:-3px;background:var(--sunk)}
 /* floating top bar (thread, profile) */
 .float-top{position:absolute;top:0;left:0;right:0;z-index:4;display:flex;align-items:center;gap:8px;padding:calc(var(--st) + 8px) calc(var(--sr) + 16px) 8px calc(var(--sl) + 16px);pointer-events:none;background:linear-gradient(var(--bg) 40%,transparent)}
 .float-top>*{pointer-events:auto}
@@ -142,8 +143,6 @@ code,pre,kbd{font-family:var(--na-font-family-mono)}
 .reply-chip{display:flex;align-items:center;gap:8px;padding:0 16px;background:var(--bg);flex-shrink:0}.reply-chip .quoted-message{flex:1;min-width:0;max-height:110px;overflow:auto}.reply-chip .text-btn{flex-shrink:0}
 .msg.sys{color:var(--mute);font-size:14px}
 .msg.draft{animation:in .25s ease}
-.msg.hit{background:color-mix(in srgb,var(--warn-fill) 30%,transparent);border-radius:8px}
-.msg.mine.hit{box-shadow:0 0 0 3px var(--warn-fill)}
 @keyframes in{from{opacity:0;transform:translateY(6px)}}
 .speaker{display:flex;align-items:center;gap:6px;margin:16px 0 -4px;font-size:13px;font-weight:var(--w-semi);color:var(--mute)}
 .chip{display:inline-block;margin-left:8px;font-size:12px;padding:1px 8px;border-radius:8px;background:var(--sunk);color:var(--mute);vertical-align:middle}
@@ -176,9 +175,6 @@ code,pre,kbd{font-family:var(--na-font-family-mono)}
 .send{width:44px;height:44px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);flex:none;display:grid;place-items:center}
 .send .lucide,.mic .lucide{margin:auto}
 .send:active{transform:scale(.92)}
-.findbar{position:fixed;z-index:6;left:calc(var(--sl) + 16px);right:calc(var(--sr) + 16px);top:calc(var(--st) + 64px);display:flex;align-items:center;gap:8px;border-radius:22px;padding:0 4px 0 14px;height:48px}
-.findbar input{flex:1;min-width:0;height:44px;border:0;background:none;outline:0;font-size:17px}
-#findCount{font-size:13px;color:var(--mute);white-space:nowrap}
 /* profile */
 #profBody{padding-top:calc(var(--st) + 64px)}
 .hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 0 22px}

@@ -1,5 +1,13 @@
 {
   "ui": {
+    "workspace.search.placeholder": "搜索机器人、群组和消息…",
+    "workspace.search.label": "搜索机器人、群组和消息",
+    "chat.find.previous": "上一条匹配的消息",
+    "chat.find.next": "下一条匹配的消息",
+    "chat.find.close": "关闭搜索",
+    "chat.find.position": "第 {{current, number}} 条，共 {{count, number}} 条",
+    "chat.find.empty": "已加载的消息中没有匹配项。",
+    "chat.find.missing": "当前显示的对话中没有所选消息。",
     "settings.locale.title": "语言与格式",
     "settings.locale.language": "界面语言",
     "settings.locale.auto": "跟随设备",
@@ -519,6 +527,8 @@
     "hosted.sentTo": "验证码已发送至 {{email}}",
     "hosted.devCode": "测试模式：你的验证码是 {{code}}",
     "hosted.plan": "{{plan}} 套餐 · 每天 {{count, number}} 条消息",
+    "ai.hosted.default": "机器人默认使用服务器的 AI 连接。",
+    "ai.hosted.missing": "请管理员在服务器上连接 AI 服务，机器人才能回复。",
     "vault.demoResult": "已接收（演示，不扣款）：卡号末尾 {{digits}}，姓名{{name}}，有效期{{expiry}}，CVC {{cvc}}。",
     "vault.present": "已提供",
     "vault.missing": "缺失",
