@@ -36,13 +36,17 @@ var (
 	ErrNotEmpty = errors.New("restore_target_not_empty")
 )
 
+func hostKey(rel string) bool {
+	return strings.EqualFold(rel, "aurora/vault.key") || strings.EqualFold(rel, "hub/zai-api-key")
+}
+
 // skip reports state entries that never go into an archive.
 func skip(rel string, d fs.DirEntry) bool {
 	base := path.Base(rel)
 	switch {
 	case rel == Dir || strings.HasPrefix(rel, Dir+"/"):
 		return true
-	case rel == "aurora/vault.key", base == "writer.lock", strings.HasSuffix(base, ".tmp"):
+	case hostKey(rel), base == "writer.lock", strings.HasSuffix(base, ".tmp"):
 		return true
 	case rel == "aurora/core-home" || strings.HasPrefix(rel, "aurora/core-home/"): // Core CLI cache, rebuilt on demand
 		return true
@@ -164,7 +168,7 @@ func Restore(archive, dest string) error {
 			return err
 		}
 		n := strings.TrimSuffix(h.Name, "/")
-		if n == "" || path.IsAbs(n) || path.Clean(n) != n || strings.HasPrefix(n, "../") || n == ".." || strings.ContainsAny(n, "\\:") || n == "aurora/vault.key" {
+		if n == "" || path.IsAbs(n) || path.Clean(n) != n || strings.HasPrefix(n, "../") || n == ".." || strings.ContainsAny(n, "\\:") || hostKey(n) {
 			return fmt.Errorf("%w: %q", ErrUnsafe, h.Name)
 		}
 		switch h.Typeflag {

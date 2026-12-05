@@ -28,13 +28,16 @@ class Fixture:
         self.failure = 0
         self.login = 'waiting'
         self.available = True
+        self.hosted = False
+        self.server_model = ''
         self.catalog = False
         self.catalog_failure = False
         self.api_catalogs = {}
         self.catalog_error = ''
         self.active_model = ''
     def effective(self):
-        if not self.selection: return {'configured':False,'inherited':True}
+        if not self.selection:
+            return {'configured':bool(self.server_model),'inherited':True,'provider':'z.ai','model':self.server_model}
         provider,model=self.selection.removeprefix('core-').split(':',1)
         return {'configured':provider in self.configured,'inherited':False,'selection':self.selection,'model':model,'provider':{'zai':'GLM Coding Plan','zai-openai':'GLM API','chatgpt':'ChatGPT Plus/Pro'}.get(provider,provider),'runtime':'neko-core-cli'}
     def providers(self):
@@ -56,7 +59,7 @@ class Fixture:
         elif path.endswith('/messages'):
             data = [{'id':'history','agentId':'bot-a','role':'agent','text':HISTORY,'t':'2026-10-29T15:00:00Z'},{'id':'failure','agentId':'bot-a','role':'system','text':'Tin nhắn chưa được xử lý.','recovery':'check_ai','t':'2026-10-30T15:00:00Z'}]
         elif path == '/models':
-            data = {'models':[],'providers':[],'vision':'glm:fixture','browser':False,'defaultConfigured':False}
+            data = {'models':[],'providers':[],'vision':'glm:fixture','browser':False,'hosted':self.hosted,'defaultConfigured':bool(self.server_model)}
         elif path == '/agents/bot-a/ext':
             data = {'workspaceId':self.scope,'model':self.selection,'menu':[]}
         elif path in ('/quick-setup','/quick-setup/models'):
@@ -140,7 +143,7 @@ with sync_playwright() as p:
             page.locator('#quickProvider').select_option(provider)
             page.locator('#quickKey').fill('fixture-'+provider)
             fixture.catalog_error='core_auth_required';page.locator('#quickRefreshModels').click()
-            expect(page.locator('#quickCatalogNote')).to_contain_text('API key chưa được chấp nhận')
+            expect(page.locator('#quickCatalogNote')).to_contain_text('chưa được chấp nhận')
             expect(page.get_by_role('button',name='Lưu và dùng',exact=True)).to_be_disabled()
             fixture.catalog_error='';page.locator('#quickRefreshModels').click()
             page.locator('#quickModel').select_option(model)
@@ -230,7 +233,31 @@ with sync_playwright() as p:
         page.get_by_text('Cấu hình nâng cao',exact=True).click();expect(page.locator('#provForm')).to_be_visible()
         print('PASS workspace mismatch and unavailable Core with advanced fallback')
 
-        close();fixture.available=True;fixture.selection='';fixture.configured.clear();page.set_viewport_size({'width':390,'height':844})
+        close();fixture.hosted=True;fixture.selection=''
+        writes_before=len(fixture.posts)
+        page.locator('#composerAI').click()
+        expect(page.locator('#quickSetup')).to_contain_text('Người quản lý cần kết nối AI')
+        expect(page.locator('#quickProvider')).to_have_count(0)
+        expect(page.locator('#quickSetup')).not_to_contain_text('cần Neko Core')
+        close();fixture.server_model='server-fixture';page.locator('#composerAI').click()
+        expect(page.locator('#quickSetup strong')).to_have_text('z.ai · server-fixture')
+        expect(page.locator('#quickSetup')).to_contain_text('Các bot dùng kết nối AI của máy chủ')
+        page.screenshot(path=str(OUT/'hosted-desktop.png'))
+        page.set_viewport_size({'width':390,'height':844})
+        back=page.get_by_role('button',name='Quay lại trò chuyện',exact=True)
+        expect(back).to_be_in_viewport()
+        expect(page.locator('#quickKey')).to_have_count(0)
+        assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.screenshot(path=str(OUT/'hosted-mobile.png'))
+        back.click()
+        expect(page.locator('#extSheet')).not_to_be_visible()
+        expect(page.locator('#input')).to_have_value('Bản nháp cần giữ.')
+        assert len(fixture.posts)==writes_before
+        print('PASS hosted setup shows server readiness on desktop/mobile and returns to the draft without writes')
+
+        fixture.hosted=False;fixture.server_model='';fixture.available=True;fixture.configured.clear()
+        page.reload()
+        expect(page.locator('#composerAI')).to_contain_text('Chưa kết nối AI')
         expect(page.locator('#composerAI')).to_be_in_viewport()
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.locator('#composerAI').click()

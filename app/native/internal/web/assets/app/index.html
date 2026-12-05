@@ -208,7 +208,16 @@
   <aside class="sheet themes hidden" id="refSheet" aria-label="Tham chiếu chat"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Kèm một chat làm ngữ cảnh</b><button class="text-btn" id="closeRef">Huỷ</button></header><div class="scroll" id="refBody"></div></aside>
   <aside class="sheet themes hidden" id="usageSheet" aria-label="Mức dùng"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Mức dùng AI</b><button class="text-btn" id="closeUsage">Xong</button></header><div class="scroll" id="usageBody"></div></aside>
   <aside class="sheet themes hidden" id="themes" aria-label="Giao diện"><div class="grip"></div><header class="sheet-top"><span class="w44"></span><b>Giao diện</b><button class="text-btn" id="closeThemes">Xong</button></header><div class="scroll" id="themeList"></div></aside>
-  <section class="login hidden" id="login" aria-label="Đăng nhập chủ sở hữu"><form id="loginForm"><img id="loginMark" class="login-mark" src="/app/icon-192.png" width="72" height="72" alt="" aria-hidden="true"><h1>Neko Aurora</h1><p class="sub">Nhập mã chủ sở hữu để mở.</p><input id="loginCode" type="password" autocomplete="current-password" placeholder="Mã chủ sở hữu" aria-label="Mã chủ sở hữu"><button class="pill wide">Mở</button></form></section>
+  <section class="login hidden" id="login" aria-label="Đăng nhập chủ sở hữu">
+    <form id="loginForm">
+      <img id="loginMark" class="login-mark" src="/app/icon-192.png" width="72" height="72" alt="" aria-hidden="true">
+      <h1>Neko Aurora</h1>
+      <p class="sub" id="loginHint" role="status">Nhập mã chủ sở hữu để mở.</p>
+      <input id="loginCode" type="password" autocomplete="current-password" placeholder="Mã chủ sở hữu" aria-label="Mã chủ sở hữu" aria-describedby="loginHint" required>
+      <button class="pill wide">Mở</button>
+      <a class="text-btn hidden" id="loginReconnect" href="/app/">Tải lại</a>
+    </form>
+  </section>
   <div class="toast" id="toast" role="status"></div>
   <dialog class="network-dialog" id="networkDialog" aria-labelledby="networkTitle" aria-describedby="networkIntro">
     <header class="network-top"><div><h1 id="networkTitle">Giao tiếp agent</h1><p id="networkIntro">Gửi thông tin hoặc đánh thức một phiên agent trong không gian của bạn.</p></div><button class="icon-btn" id="networkClose" type="button" aria-label="Đóng giao tiếp agent">×</button></header>

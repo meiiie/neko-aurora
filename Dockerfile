@@ -25,6 +25,9 @@ ENV TZ=Asia/Ho_Chi_Minh PORT=8080 NEKO_CORE_DIR=/opt/neko-core AURORA_COMPUTER=o
 # Hosted multi-user mode (Railway template): AURORA_MODE=hosted, AURORA_SECRET (>=32 chars),
 # ZAI_API_KEY, AURORA_SMTP_* for sign-in mail; AURORA_COMPUTER=railway + RAILWAY_TOKEN +
 # RAILWAY_ENVIRONMENT_ID gives every bot a Railway Sandbox. See docs/railway-template.md.
+# Hosted Docker reads the key from /data/hub/zai-api-key (owner-only) and the
+# default model from /data/hub/ai-model. For GLM-5.4, write glm-5.4 to that file
+# or set AURORA_AI_MODEL=glm-5.4. Environment variables take precedence.
 # State lives in /data: attach a Railway volume there (Railway rejects the VOLUME keyword).
 EXPOSE 8080
 # Binds 0.0.0.0:$PORT only when AURORA_PUBLIC_HOST and AURORA_OWNER_CODE (>=12 chars) are set;

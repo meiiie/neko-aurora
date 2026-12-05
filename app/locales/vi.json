@@ -527,6 +527,8 @@
     "hosted.sentTo": "Mã đã gửi tới {{email}}",
     "hosted.devCode": "Chế độ thử: mã của bạn là {{code}}",
     "hosted.plan": "Gói {{plan}} · {{count, number}} tin/ngày",
+    "ai.hosted.default": "Các bot dùng kết nối AI của máy chủ theo mặc định.",
+    "ai.hosted.missing": "Người quản lý cần kết nối AI trên máy chủ để bot có thể trả lời.",
     "vault.demoResult": "Đã nhận (bản thử, không trừ tiền): thẻ đuôi {{digits}}, tên {{name}}, hạn {{expiry}}, CVC {{cvc}}.",
     "vault.present": "có",
     "vault.missing": "thiếu",

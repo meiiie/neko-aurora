@@ -527,6 +527,8 @@
     "hosted.sentTo": "验证码已发送至 {{email}}",
     "hosted.devCode": "测试模式：你的验证码是 {{code}}",
     "hosted.plan": "{{plan}} 套餐 · 每天 {{count, number}} 条消息",
+    "ai.hosted.default": "机器人默认使用服务器的 AI 连接。",
+    "ai.hosted.missing": "请管理员在服务器上连接 AI 服务，机器人才能回复。",
     "vault.demoResult": "已接收（演示，不扣款）：卡号末尾 {{digits}}，姓名{{name}}，有效期{{expiry}}，CVC {{cvc}}。",
     "vault.present": "已提供",
     "vault.missing": "缺失",

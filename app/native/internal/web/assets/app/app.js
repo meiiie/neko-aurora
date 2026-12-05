@@ -876,7 +876,50 @@ async function expiredState(request){
  $("#login").classList.remove("hidden");
 }
 function boot(){return loadState().then(applied=>{if(!applied)return;if(!es)connect();window.AURORA_WORKSPACE?.notify()}).catch(e=>{if(e.status!==401){window.AURORA_STARTUP?.failed();toast("Không kết nối được máy chủ")}})}
-let logging=false;$("#loginForm").onsubmit=async e=>{e.preventDefault();if(logging)return;logging=true;try{const r=await fetch("/app/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:$("#loginCode").value})});if(!r.ok){toast(r.status===429?"Thử quá nhiều lần, đợi 5 phút":"Mã không đúng");return}$("#loginCode").value="";await boot()}catch{toast("Không kết nối được")}finally{logging=false}};
+$("#loginForm").onsubmit = async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = form.querySelector("button");
+  if (submit.disabled) return;
+  const code = $("#loginCode");
+  const hint = form.querySelector(".sub");
+  const reconnect = $("#loginReconnect");
+  submit.disabled = true;
+  code.removeAttribute("aria-invalid");
+  hint.textContent = l10n.t("Nhập mã chủ sở hữu để mở.");
+  reconnect?.classList.add("hidden");
+  try {
+    const response = await fetch("/app/login", {
+      method: "POST", credentials: "same-origin", redirect: "error", cache: "no-store",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: code.value}),
+      signal: window.AbortSignal?.timeout?.(15000)
+    });
+    if (response.status === 401 || response.status === 429) {
+      const reason = (await response.text()).trim();
+      if (response.status === 401 && reason === "invalid_code") {
+        code.setAttribute("aria-invalid", "true");
+        hint.textContent = l10n.t("Mã không đúng");
+        return;
+      }
+      if (response.status === 429 && reason === "too_many_attempts") {
+        hint.textContent = l10n.t("Thử quá nhiều lần, đợi 5 phút");
+        return;
+      }
+    }
+    if (!response.ok || (await response.json()).ok !== true) throw new Error("owner_login_unavailable");
+    code.value = "";
+    await boot();
+  } catch {
+    hint.textContent = l10n.t("Không kết nối được máy chủ");
+    if (reconnect) {
+      // A top-level visit to the Boxes preview can wake a sleeping machine.
+      reconnect.href = location.hostname.endsWith(".onboxes.dev") ? "/" : "/app/";
+      reconnect.classList.remove("hidden");
+    }
+  } finally {
+    submit.disabled = false;
+  }
+};
 boot();
 // ---------- Aurora icons (Lucide, ISC) + haptics ----------
 function I(n,sz){return self.AURORA_ICONS?AURORA_ICONS.icon(n,sz):document.createTextNode("")}
@@ -1095,11 +1138,24 @@ async function openExt(id,keep){const a=byId(id),{body:B,scope,current}=startExt
  g5.append(mf,el("p","caption","Bot gọi thẳng công cụ của máy chủ đã thêm. Khoá đặt trong kho bí mật, không bao giờ hiện ra."));
  const quick=el("button","pill soft","Thiết lập nhanh");quick.type="button";quick.onclick=()=>{if(current())openModels(false,id)};B.append(quick,g1,g2,g3,g4,g5)}
 $("#closeExt").onclick=()=>closeSheet(true);
-async function quickSetupCard(B,botId,scope,current){
+async function quickSetupCard(B,botId,scope,current,serverManaged){
  const panel=el("section","quick-setup card pad"),loading=el("p","caption","Đang tải lựa chọn AI…");panel.id="quickSetup";panel.append(loading);B.append(panel);
- let x;try{x=await api("/quick-setup"+(botId?"?botId="+encodeURIComponent(botId):""))}catch{if(current()){loading.textContent="Chưa tải được thiết lập nhanh.";const retry=el("button","pill soft","Thử lại");retry.type="button";retry.onclick=()=>{if(current()){panel.remove();quickSetupCard(B,botId,scope,current)}};panel.append(retry)}return}
+ let x;try{x=await api("/quick-setup"+(botId?"?botId="+encodeURIComponent(botId):""))}catch{if(current()){loading.textContent="Chưa tải được thiết lập nhanh.";const retry=el("button","pill soft","Thử lại");retry.type="button";retry.onclick=()=>{if(current()){panel.remove();quickSetupCard(B,botId,scope,current,serverManaged)}};panel.append(retry)}return}
  if(!current())return;
  if(x.workspaceId!==scope){loading.textContent="Tài khoản đã thay đổi. Mở lại cài đặt để tải phiên bản mới.";return}
+ if(serverManaged){
+  const ai=x.effective;
+  const botOverride=botId && ai?.selection && !ai.inherited;
+  panel.replaceChildren(el("h3",0,botOverride?"AI của bot":"AI mặc định Aurora"));
+  if(ai?.configured || ai?.selection) panel.append(literalEl("strong",0,aiLabel(ai)));
+  if(!ai?.selection) panel.append(l10n.bind(el("p","caption"),ai?.configured?"ai.hosted.default":"ai.hosted.missing"));
+  if(botId && ai?.configured){
+   const back=el("button","pill","Quay lại trò chuyện");
+   back.type="button";back.onclick=()=>{if(current())closeSheet(true)};
+   panel.append(back);
+  }
+  return;
+ }
  if(!x.available||!x.providers?.length){loading.textContent="Thiết lập nhanh cần Neko Core trên máy chạy Aurora. Bạn vẫn có thể thêm kết nối trong Cấu hình nâng cao.";return}
  panel.replaceChildren(el("h3",0,"Chọn AI của bạn"),el("p","caption",botId?"Kết nối này sẽ dùng cho bot đang mở.":"Dùng mặc định cho các bot chưa chọn mô hình riêng."));
  const names={zai:"GLM · Coding Plan","zai-openai":"GLM · API",chatgpt:"ChatGPT",openai:"OpenAI · API",claude:"Claude · API","gemini-api":"Gemini · API",deepseek:"DeepSeek · API"};
@@ -1153,8 +1209,8 @@ async function quickSetupCard(B,botId,scope,current){
 }
 async function openModels(keep,botId){const {body:B,scope,current}=startExtView("Mô hình & nhà cung cấp",keep);
  let x;try{x=await api("/models")}catch{if(current()){const retry=el("button","pill soft","Thử lại");retry.type="button";retry.onclick=()=>{if(current())openModels(true,botId)};B.replaceChildren(el("p","caption","Chưa tải được cấu hình AI. Hãy thử lại."),retry)}return}if(!current())return;B.innerHTML="";
- B.append(el("p","caption","Chọn AI và kết nối tài khoản của bạn. Tin nhắn đã lưu sẽ không tự gửi lại."));
- quickSetupCard(B,botId,scope,current);
+ if(!x.hosted) B.append(el("p","caption","Chọn AI và kết nối tài khoản của bạn. Tin nhắn đã lưu sẽ không tự gửi lại."));
+ quickSetupCard(B,botId,scope,current,x.hosted);
  const advanced=el("details","quick-advanced"),A=el("div");advanced.id="providerAdvanced";advanced.append(el("summary",0,"Cấu hình nâng cao"),A);B.append(advanced);
  if(botId&&byId(botId)){const choose=el("button","pill soft","Chọn mô hình cho bot này");choose.type="button";choose.onclick=()=>{if(current())openExt(botId)};A.append(choose)}
  A.append(card("Nhà cung cấp",cell("sparkles","AI mặc định",{static:1,sub:x.defaultConfigured===true?"Đã có cấu hình · chưa kiểm tra kết nối":x.defaultConfigured===false?"Chưa thiết lập kết nối AI":"Chưa xác định trạng thái cấu hình",value:x.defaultConfigured===true?"Đã cấu hình":x.defaultConfigured===false?"Cần thiết lập":""}),...(x.providers||[]).map(p=>cell("link",p.name,{sub:p.base+" · "+p.models.join(", ")+(p.hasKey?" · có khoá":" · chưa có khoá"),value:"Xoá",onClick:()=>api(`/providers/${p.id}/delete`,{}).then(()=>{if(current()){toast("Đã xoá");openModels(true,botId)}})}))));

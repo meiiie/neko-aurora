@@ -335,12 +335,40 @@ func envOr(k, d string) string {
 	return d
 }
 
+// The HTTP client and Core share the host's provider key and default model.
+// The hub volume preserves both settings across container replacements.
+func loadHostedAISettings(state string) error {
+	for _, setting := range []struct{ env, file string }{
+		{"ZAI_API_KEY", "zai-api-key"},
+		{"AURORA_AI_MODEL", "ai-model"},
+	} {
+		if os.Getenv(setting.env) != "" {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(state, "hub", setting.file))
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if err := os.Setenv(setting.env, strings.TrimSpace(string(data))); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // runHosted serves the multi-user hub (AURORA_MODE=hosted): sign-up, one
 // isolated workspace per account, plan quotas on the server's z.ai key.
 func runHosted(state, listen string) int {
 	cfg, err := hub.ConfigFromEnv(state)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "hosted_mode_config:", err)
+		return 2
+	}
+	if err := loadHostedAISettings(state); err != nil {
+		fmt.Fprintln(os.Stderr, "hosted AI settings could not be loaded:", err)
 		return 2
 	}
 	if p := os.Getenv("PORT"); p != "" && listen == "127.0.0.1:8765" {
