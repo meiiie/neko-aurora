@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -78,7 +79,11 @@ func TestVaultListUseApproveFill(t *testing.T) {
 	if r := post(t, srv.URL+"/app/api/approvals/"+p[0].ID, `{"decision":"approved","body":"edited"}`); r.StatusCode < 400 {
 		t.Fatal("a vault use must not be editable")
 	}
-	post(t, srv.URL+"/app/api/approvals/"+p[0].ID, `{"decision":"approved"}`)
+	approved := post(t, srv.URL+"/app/api/approvals/"+p[0].ID, `{"decision":"approved"}`)
+	approved.Body.Close()
+	if approved.StatusCode != http.StatusOK {
+		t.Fatalf("approval returned %d", approved.StatusCode)
+	}
 	var out string
 	for i := 0; i < 300; i++ {
 		w, _ := svc.L.Get(p[0].TaskID)
@@ -94,8 +99,13 @@ func TestVaultListUseApproveFill(t *testing.T) {
 	if got != "4242424242424242|987|12/34" {
 		t.Fatalf("form got %q (card: %s)", got, out)
 	}
-	if !strings.HasPrefix(out, "sent") || strings.Contains(out, "4242424242424242") || strings.Contains(out, "987") {
+	// Generated item IDs and request IDs can contain these three hex digits.
+	rawCVC := regexp.MustCompile(`\b987\b`)
+	if !strings.HasPrefix(out, "sent") || strings.Contains(out, "4242424242424242") || rawCVC.MatchString(out) {
 		t.Fatalf("outcome not masked: %s", out)
+	}
+	if !strings.Contains(out, ".number»") || !strings.Contains(out, ".cvc»") {
+		t.Fatal("the confirmation did not show both masked fields")
 	}
 	waitTask(t, svc, bot)
 	time.Sleep(300 * time.Millisecond)
@@ -103,7 +113,7 @@ func TestVaultListUseApproveFill(t *testing.T) {
 	mu.Lock()
 	all := strings.Join(bodies, "\n")
 	mu.Unlock()
-	if strings.Contains(all, "4242424242424242") || strings.Contains(all, "4242 4242 4242 4242") || strings.Contains(all, "987") {
+	if strings.Contains(all, "4242424242424242") || strings.Contains(all, "4242 4242 4242 4242") || rawCVC.MatchString(all) {
 		t.Fatal("a raw value reached the model")
 	}
 	if !strings.Contains(all, "Visa •••• 4242") {

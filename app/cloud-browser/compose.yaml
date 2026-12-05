@@ -3,7 +3,9 @@ name: aurora-browser
 services:
   browser:
     image: neko-aurora-browser:dev
-    build: .
+    build:
+      context: .
+      target: browser
     container_name: aurora-browser-worker
     environment:
       AURORA_CLOUD_BROWSER_KEY: ${AURORA_CLOUD_BROWSER_KEY:-}
@@ -31,7 +33,9 @@ services:
   acceptance:
     profiles: [acceptance]
     image: neko-aurora-browser:dev
-    build: .
+    build:
+      context: .
+      target: browser
     command: [node, --test, tests/cloud-browser-live.mjs]
     environment:
       AURORA_FIXTURE_PHASE: ${AURORA_FIXTURE_PHASE:-}
